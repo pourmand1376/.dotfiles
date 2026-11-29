@@ -159,7 +159,7 @@
     };
 
     NSGlobalDomain = {
-      KeyRepeat = 1;
+      KeyRepeat = 2;
       InitialKeyRepeat = 10;
     };
 

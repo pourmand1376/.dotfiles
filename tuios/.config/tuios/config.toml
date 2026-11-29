@@ -538,7 +538,6 @@ agent_unread = ['u']
 
 [keybindings.inbox]
 inbox_close = ['esc', 'q']
-inbox_deny_reason = ['n']
 inbox_detail_down = ['J', 'ctrl+d']
 inbox_detail_up = ['K', 'ctrl+u']
 inbox_dismiss = ['d', 'delete']

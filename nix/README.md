@@ -4,7 +4,7 @@
 |---|---|
 | `packages.nix` | CLI packages, shared by macOS and Linux |
 | `darwin.nix` | macOS only (nix-darwin): packages, brew formulae/casks, App Store apps, macOS settings, Dock |
-| `flake.nix` | wires it up: hostname-based macOS configurations, `packages.<system>.default` (Linux) |
+| `flake.nix` | wires it up: shared `AmirMac` configuration (macOS), `packages.<system>.default` (Linux) |
 | `apply.sh` | applies it: nix-darwin on macOS, `buildEnv` into `~/.local/share/nix-tools` on Linux |
 
 Nix itself is installed and managed by Determinate Nix, so `darwin.nix` sets `nix.enable = false`.
@@ -58,7 +58,11 @@ removes links to files deleted from the repo). The lists are at the top of `appl
 - `STOW_SKIP`: top-level folders that are not stow packages
 
 A new top-level folder that is in none of these lists prints a warning on apply, so add it to one.
-If stow reports a conflict, a real file is in the way in `$HOME`: move it into the repo or delete it.
+Apply checks for Stow conflicts before switching. If it lists a file in `$HOME`, move it aside or merge its settings into the tracked config, then retry. An existing `~/.config/nix/nix.conf` is left in place.
+
+Fish loads `fzf.fish` from the pinned Nix packages. `nixup` can upgrade it through the lockfile; no Fisher download runs during `nixapply`. Fish imports exported values from the trusted Bash file `~/.localrc`, the same local file used by Bash and Zsh.
+
+Codex owns `~/.codex/config.toml`. Set `approval_policy`, `approvals_reviewer`, and `sandbox_mode` there if you want to override its defaults. The optional Claude Herdr and status-line scripts live under `~/.claude` on machines that use them.
 
 ## Roll back (macOS)
 

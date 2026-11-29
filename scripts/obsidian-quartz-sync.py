@@ -6,15 +6,17 @@
 config_default = "~/gitfolder/.dotfiles/scripts/obsidian-quartz-sync.yml"
 
 ## Imports
-import os
-import sys
-from glob import glob
-import yaml
-import frontmatter # pip install python-frontmatter
 import logging
-import shutil
+import os
+import re
 import subprocess
-# from pprint import pprint
+import sys
+from glob import escape, glob
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import frontmatter
+import yaml
 
 ## Functions
 def find_publish_mds(md, ignore):
@@ -24,11 +26,7 @@ def find_publish_mds(md, ignore):
         if folder in md:
             return None, None
     # load md file
-    try:
-        post = frontmatter.load(md)
-    except Exception as e:
-        logging.error(f"Error loading {os.path.basename(md)}: {e}")
-        return None, None
+    post = frontmatter.load(md)
     
     # check if publish and title length
     if "publish" not in post:
@@ -47,47 +45,58 @@ def find_publish_mds(md, ignore):
 
 def find_asset(src, fn):
     '''find asset in md file'''
-    fn = fn[2:-2]
-    files = [file for file in glob(os.path.join(src, "**", fn), recursive=True)]
-    if len(files) == 0:
-        logging.error(f"Asset {fn} not found")
-        return None
-    elif len(files) > 1:
-        logging.error(f"Multiple assets found for {fn}")
-        return None
-    else:
-        return files[0]
+    if not isinstance(fn, str) or not fn.startswith("[[") or not fn.endswith("]]"):
+        raise ValueError(f"Invalid asset link: {fn!r}")
+    name = fn[2:-2]
+    if not name or os.path.isabs(name) or ".." in Path(name).parts:
+        raise ValueError(f"Invalid asset path: {name!r}")
+    files = [file for file in glob(os.path.join(escape(src), "**", escape(name)), recursive=True)
+             if os.path.isfile(file)]
+    if len(files) != 1:
+        raise ValueError(f"Expected one match for asset {name!r}, found {len(files)}")
+    if os.path.commonpath((src, os.path.realpath(files[0]))) != src:
+        raise ValueError(f"Asset is outside the vault: {files[0]}")
+    return files[0]
 
 
-def copy_public_text(src, dest):
-    '''copy public text to destination'''
-    print(src)
-    with open(src, 'r', encoding='utf-8') as f:
-        lines = f.readlines()
-    
-    # find start and stop of private text
-    start = [i for i, e in enumerate(lines) if '%%private-start%%' in e]
-    stop = [i for i, e in enumerate(lines) if '%%private-stop%%' in e]
+def public_text(src):
+    public = []
+    private = False
+    with open(src, encoding="utf-8", newline="") as file:
+        for line_number, line in enumerate(file, 1):
+            markers = re.findall(r"%%private-(start|stop)%%", line)
+            if not markers and not private:
+                public.append(line)
+            for marker in markers:
+                starts_private = marker == "start"
+                if starts_private == private:
+                    raise ValueError(f"{src}:{line_number}: unexpected private-{marker} marker")
+                private = starts_private
+    if private:
+        raise ValueError(f"{src}: unclosed private section")
+    return "".join(public)
 
-    # make sure start and stop are in pairs
-    if len(start) != len(stop):
-        if len(start) - len(stop) > 1:
-            logging.error(f"Private text start and stop not in pairs in {src}")
-            return None
-        else:
-            stop.append(len(lines)-1)
 
-    # if no private text, copy all
-    if len(start) == 0:
-        shutil.copy2(src, dest)
-    else:
-        for r in reversed(range(len(start))):
-            lines[start[r]:stop[r]+1] = []    
-        # write to destination
-        with open(dest, "w", encoding='utf-8') as f:
-            f.writelines(lines)
+def walk_files(root):
+    def raise_scan_error(error):
+        raise error
 
-    return None
+    for folder, dirs, files in os.walk(root, onerror=raise_scan_error):
+        dirs[:] = [name for name in dirs if not name.startswith(".")]
+        for name in files:
+            if not name.startswith("."):
+                yield os.path.join(folder, name)
+
+
+def write_output(root, dest, write):
+    parent = os.path.dirname(dest)
+    if os.path.commonpath((root, os.path.realpath(parent))) != root:
+        raise ValueError(f"Output directory is outside the Quartz content directory: {parent}")
+    os.makedirs(parent, exist_ok=True)
+    with TemporaryDirectory(prefix=".quartz-sync-", dir=parent) as directory:
+        staged = Path(directory) / os.path.basename(dest)
+        write(staged)
+        os.replace(staged, dest)
 
 def copy_assets(src, dest, config):
     # check if asset is a pdf
@@ -100,7 +109,7 @@ def copy_assets(src, dest, config):
 
 def watermark_pdf(src, dest, config):
     # use ghostscript to add a copyright to pdfs
-    result = subprocess.run(
+    subprocess.run(
         [
             'gs',
             '-dBATCH',
@@ -110,16 +119,13 @@ def watermark_pdf(src, dest, config):
             '-o', dest,
             config["postscript"],
             src,
-        ]
+        ],
+        check=True,
     )
-    if result.stdout:
-        logging.info("Ghostscript: %s" % (result.stdout))
-    if result.stderr:
-        logging.error("Ghostscript: %s" % (result.stderr))
 
 def watermark_image(src, dest, config):
     # use imagemagick to add a copyright to images
-    result = subprocess.run(
+    subprocess.run(
         [
             "magick",
             src,
@@ -133,12 +139,9 @@ def watermark_image(src, dest, config):
             config["offset"],
             config["copyright"],
             dest,
-        ]
+        ],
+        check=True,
     )
-    if result.stdout:
-        logging.info("Imagemagick: %s" % (result.stdout))
-    if result.stderr:
-        logging.error("Imagemagick: %s" % (result.stderr))    
 
 
 ## Main
@@ -148,12 +151,20 @@ def main(config_file):
         read_data = f.read()
     config = yaml.safe_load(read_data)
 
+    src = os.path.realpath(os.path.expanduser(config["obsidian_folder"]))
+    dest = os.path.realpath(os.path.expanduser(config["quartz_folder"]))
+    if not os.path.isdir(src):
+        raise ValueError(f"Obsidian vault directory does not exist: {src}")
+    if os.path.commonpath((src, dest)) in (src, dest):
+        raise ValueError("The Obsidian and Quartz directories must not overlap")
+
     # Set up logging to both file and console
     log_file = os.path.expanduser(config["log_file"])
     logger = logging.getLogger()
     logger.setLevel(logging.DEBUG)
     
     # File handler with timestamps
+    os.makedirs(os.path.dirname(log_file) or ".", exist_ok=True)
     file_handler = logging.FileHandler(log_file)
     file_handler.setLevel(logging.DEBUG)
     file_formatter = logging.Formatter("%(asctime)s - %(message)s")
@@ -170,108 +181,48 @@ def main(config_file):
     
     logging.info("Starting Obsidian-Quartz sync...")
 
-    # Get source and destination folders
-    src = os.path.expanduser(config["obsidian_folder"])
-    dest = os.path.expanduser(config["quartz_folder"])
-    asset_dir = os.path.expanduser(config["attachment_folder"])
-    sync_files = []
-    assets = []
-
-    # Find md files with publish and its assets
+    # Read and validate the entire publish list before changing the destination.
     logging.info(f"Scanning for markdown files in: {src}")
-    md_files = glob(os.path.join(src, "**/*.md"), recursive=True)
-    logging.info(f"Found {len(md_files)} markdown files")
-    
-    processed = 0
-    published = 0
-    
+    md_files = [file for file in walk_files(src) if file.endswith(".md")]
+    if not md_files:
+        raise ValueError(f"No markdown files found in the Obsidian vault: {src}")
+    notes = {}
+    assets = {}
     for md in md_files:
-        processed += 1
-        should_publish, asset = find_publish_mds(md, config["ignore_folders"])
-        if should_publish:
-            published += 1
-            logging.info(f"✓ Publishing: {os.path.basename(md)}")
-            # Calculate relative path from source directory to preserve folder structure
-            rel_path = os.path.relpath(md, src)
-            dest_file = os.path.join(dest, rel_path)
-            sync_files.append((md, dest_file))
-            
-            if asset:
-                logging.info(f"  - Found {len(asset)} assets for {os.path.basename(md)}")
-                for fn in asset:
-                    asset_src = find_asset(src, fn)
-                    if asset_src:
-                        # Calculate relative path for asset to preserve folder structure
-                        asset_rel_path = os.path.relpath(asset_src, src)
-                        asset_dest = os.path.join(dest, asset_rel_path)
-                        assets.append((asset_src, asset_dest))
-    
-    logging.info(f"Processing complete: {published} files marked for publishing out of {processed} total")
-
-    # sync files based on date modified
-    logging.info(f"Syncing {len(sync_files)} markdown files...")
-    updated_files = 0
-    new_files = 0
-    
-    for src_file, dest_file in sync_files:
-        if not src_file:
+        should_publish, links = find_publish_mds(md, config["ignore_folders"])
+        if not should_publish:
             continue
-        if not os.path.exists(os.path.dirname(dest_file)):
-            os.makedirs(os.path.dirname(dest_file))
-        if os.path.exists(dest_file):
-            if os.path.getmtime(src_file) > os.path.getmtime(dest_file):
-                logging.info(f"Updating {os.path.basename(dest_file)}")
-                copy_public_text(src_file, dest_file)
-                updated_files += 1
-        else:
-            logging.info(f"Copying {os.path.basename(dest_file)}")
-            copy_public_text(src_file, dest_file)
-            new_files += 1
+        if os.path.commonpath((src, os.path.realpath(md))) != src:
+            raise ValueError(f"Note is outside the vault: {md}")
+        notes[os.path.join(dest, os.path.relpath(md, src))] = public_text(md)
+        for link in links:
+            asset = find_asset(src, link)
+            assets[os.path.join(dest, os.path.relpath(asset, src))] = asset
 
-    # asset files based on date modified
-    logging.info(f"Syncing {len(assets)} assets...")
-    updated_assets = 0
-    new_assets = 0
-    
-    for src_asset, dest_asset in assets:
-        if not src_asset:
+    watermark = config.get("watermark")
+    for asset in assets.values():
+        kind = "pdf" if asset.endswith(".pdf") else "img"
+        if not watermark or not watermark.get(kind):
+            raise ValueError(f"Missing watermark.{kind} configuration for {asset}")
+
+    previous = {file for file in walk_files(dest) if os.path.isfile(file)} if os.path.exists(dest) else set()
+    for target, text in notes.items():
+        content = text.encode("utf-8")
+        if target in previous and not os.path.islink(target) and Path(target).read_bytes() == content:
             continue
-        if not os.path.exists(os.path.dirname(dest_asset)):
-            os.makedirs(os.path.dirname(dest_asset))
-        if os.path.exists(dest_asset):
-            if os.path.getmtime(src_asset) > os.path.getmtime(dest_asset):
-                logging.info(f"Updating asset {os.path.basename(dest_asset)}")
-                copy_assets(src_asset, dest_asset, config["watermark"])
-                updated_assets += 1
-        else:
-            logging.info(f"Copying asset {os.path.basename(dest_asset)}")
-            copy_assets(src_asset, dest_asset, config["watermark"])
-            new_assets += 1
+        write_output(dest, target, lambda file: file.write_bytes(content))
+        logging.info("Published %s", os.path.relpath(target, dest))
 
-    # Mirror sync: remove files that shouldn't exist in target
-    logging.info("Mirroring target directory...")
-    deleted_count = 0
-    
-    # Get all expected files (both md and assets)
-    expected_files = set(dest_file for _, dest_file in sync_files)
-    expected_files.update(dest_asset for _, dest_asset in assets)
-    
-    # Find all files currently in target
-    target_files = glob(os.path.join(dest, "**/*"), recursive=True)
-    target_files = [f for f in target_files if os.path.isfile(f)]
-    
-    # Delete files that shouldn't exist
-    for target_file in target_files:
-        if target_file not in expected_files:
-            logging.info(f"Deleting removed file: {os.path.relpath(target_file, dest)}")
-            os.remove(target_file)
-            deleted_count += 1
+    for target, asset in assets.items():
+        if target in previous and not os.path.islink(target) and os.path.getmtime(asset) <= os.path.getmtime(target):
+            continue
+        write_output(dest, target, lambda file: copy_assets(asset, file, watermark))
+        logging.info("Published asset %s", os.path.relpath(target, dest))
 
-    # sync complete
-    logging.info("Sync complete!")
-    logging.info(f"Files: {new_files} new, {updated_files} updated")
-    logging.info(f"Assets: {new_assets} new, {updated_assets} updated") 
-    logging.info(f"Deleted: {deleted_count} files removed from target")
+    for target in sorted(previous - notes.keys() - assets.keys()):
+        os.remove(target)
+        logging.info("Deleted %s", os.path.relpath(target, dest))
+    logging.info("Sync complete: %d published notes, %d assets", len(notes), len(assets))
 
 # get path
 if __name__ == "__main__":
@@ -291,4 +242,7 @@ if __name__ == "__main__":
         sys.exit(1)
 
     # run main
-    main(config_file)
+    try:
+        main(config_file)
+    except (OSError, ValueError, subprocess.CalledProcessError, yaml.YAMLError) as error:
+        sys.exit(f"Quartz sync failed: {error}")

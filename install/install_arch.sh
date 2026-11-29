@@ -1,4 +1,4 @@
-manjaro
+# Historical Manjaro setup notes
 
 sudo pacman -Syu
 
@@ -19,8 +19,7 @@ sudo systemctl start fstrim.timer
 #install aura
 git clone https://aur.archlinux.org/aura-bin.git
 cd aura-bin
-makepkg
-sudo pacman -U <the-package-file-that-makepkg-produces>
+makepkg -si
 
 sudo aura -S zip unzip unrar net-tools terminator --noconfirm -x
 sudo aura -S lftp --noconfirm

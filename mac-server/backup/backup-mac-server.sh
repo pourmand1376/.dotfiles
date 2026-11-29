@@ -1,2 +1,45 @@
-restic -r ~/Backups/restic-repo/ backup /Users/amir/gitfolder/.dotfiles/mac-server/ --exclude /Users/amir/gitfolder/.dotfiles/mac-server/immich-app/library/encoded-video/ --exclude /Users/amir/gitfolder/.dotfiles/mac-server/immich-app/library/thumbs
-restic -r /Volumes/09130027522/Backup/restic-backup backup /Users/amir/gitfolder/.dotfiles/mac-server/ --exclude /Users/amir/gitfolder/.dotfiles/mac-server/immich-app/library/encoded-video/ --exclude /Users/amir/gitfolder/.dotfiles/mac-server/immich-app/library/thumbs
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+server_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+cd "$server_dir/immich-app"
+
+# Use the same resolved storage paths as Compose, including absolute paths in .env.
+config="$(docker compose config --format json)"
+media="$(jq -er '.services["immich-server"].volumes[] | select(.type == "bind" and .target == "/data").source' <<<"$config")"
+database="$(jq -er '.services.database.volumes[] | select(.type == "bind" and .target == "/var/lib/postgresql/data").source' <<<"$config")"
+media="$(cd -- "$media" && pwd -P)"
+database="$(cd -- "$database" && pwd -P)"
+
+dump_dir="$PWD/.restic"
+mkdir -p "$dump_dir"
+lock="$dump_dir/lock"
+if ! mkdir "$lock"; then
+  echo "Cannot acquire the backup lock: $lock" >&2
+  exit 1
+fi
+trap 'rm -f -- "$lock/immich.sql.gz"; rmdir -- "$lock"' EXIT
+docker compose exec -T database sh -c \
+  'exec pg_dump --clean --if-exists --username "$POSTGRES_USER" --dbname "$POSTGRES_DB"' \
+  | gzip -c > "$lock/immich.sql.gz"
+mv -f -- "$lock/immich.sql.gz" "$dump_dir/immich.sql.gz"
+
+sources=("$server_dir")
+case "$media" in "$server_dir"|"$server_dir/"*) ;; *) sources+=("$media") ;; esac
+
+# Restic treats exclusion arguments as glob patterns, even when shell-quoted.
+literal_pattern() {
+  local path="${1//\\/\\\\}"
+  path="${path//\*/\\*}"
+  path="${path//\?/\\?}"
+  printf '%s' "${path//\[/\\[}"
+}
+
+status=0
+for repository in "$HOME/Backups/restic-repo" /Volumes/09130027522/Backup/restic-backup; do
+  restic -r "$repository" backup "${sources[@]}" \
+    --exclude "$(literal_pattern "$lock")" --exclude "$(literal_pattern "$database")" \
+    --exclude "$(literal_pattern "$media/encoded-video")" --exclude "$(literal_pattern "$media/thumbs")" || status=$?
+done
+exit "$status"

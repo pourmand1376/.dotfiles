@@ -4,7 +4,8 @@ nvim/.config/nvim/plugged/*
 .DS_Store
 karabiner-elements/.config/karabiner/automatic_backups/
 
-# fisher-managed plugin files (restored from fish_plugins via `fisher update`)
+# Local Fish state and plugin files left by older installs.
+fish/.config/fish/fish_plugins
 fish/.config/fish/functions/fisher.fish
 fish/.config/fish/functions/_fzf_*.fish
 fish/.config/fish/functions/fzf_configure_bindings.fish

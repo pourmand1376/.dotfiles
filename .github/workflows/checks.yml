@@ -1,0 +1,32 @@
+name: Config checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check shell syntax
+        shell: bash
+        run: |
+          dash -n profile/.profile
+          zsh -n zsh/.zprofile
+          zsh -n zsh/.zshrc
+          bash -n bash/.bashrc
+          git ls-files -z -- nix scripts mac-server yazi install/install_arch.sh install/2026-nix-linux-install.sh | while IFS= read -r -d '' file; do
+            case "$file" in *.sh) bash -n "$file" ;; esac
+          done
+      - name: Check Fish config and shared history
+        run: |
+          brew install fish fzf
+          git ls-files -z -- '*.fish' | xargs -0 -n 1 fish --no-config -n
+          python3 -m unittest discover -s fish/tests
+      - name: Check publishing and Calendar scripts
+        run: |
+          python3 -m venv "$RUNNER_TEMP/dotfiles-tests"
+          "$RUNNER_TEMP/dotfiles-tests/bin/pip" install python-frontmatter
+          "$RUNNER_TEMP/dotfiles-tests/bin/python" -m unittest discover -s scripts/tests

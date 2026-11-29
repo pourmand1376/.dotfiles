@@ -83,14 +83,10 @@ esac
 
 #### end of path variables
 
-# yazi for bash and zsh
-function y() {
-  local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
-  command yazi "$@" --cwd-file="$tmp"
-  IFS= read -r -d '' cwd <"$tmp"
-  [ "$cwd" != "$PWD" ] && [ -d "$cwd" ] && builtin cd -- "$cwd"
-  command rm -f -- "$tmp"
-}
+# Interactive Bash and Zsh use Yazi's NUL-delimited directory handoff.
+if [ -n "${BASH_VERSION:-}${ZSH_VERSION:-}" ] && [ -f "$HOME/.config/yazi/shell-wrapper.sh" ]; then
+  . "$HOME/.config/yazi/shell-wrapper.sh"
+fi
 
 alias internet_check="~/gitfolder/.dotfiles/scripts/internet_check.py -p"
 alias ic="netchecker"

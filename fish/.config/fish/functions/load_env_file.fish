@@ -1,25 +1,19 @@
-function load_env_file --description 'Load bash-style `export K=V` lines from a file'
-    test -f $argv[1]; or return 0
-    while read -l line
-        set -l m (string match -r '^\s*export\s+([A-Za-z_][A-Za-z0-9_]*)=(.*)$' -- $line)
-        or continue
-        set -l name $m[2]
-        set -l val (string trim -c '"\'' -- $m[3])
-        # expand $VAR / ${VAR} references (PATH joined with ':')
-        for ref in (string match -rag '\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?' -- $val)
-            set -l rep ''
-            if test $ref = PATH
-                set rep (string join : $PATH)
-            else if set -q $ref
-                set rep (string join : $$ref)
-            end
-            set val (string replace -a -- '${'$ref'}' $rep $val)
-            set val (string replace -a -- '$'$ref $rep $val)
+function load_env_file --description 'Import exports from a trusted Bash startup file'
+    test -f "$argv[1]"; or return 0
+    set -l before (command /usr/bin/env -0 | string split0)
+    # Bash handles quoting and substitution; keep its stdout out of the environment stream.
+    set -l after (command /usr/bin/env -u BASH_ENV /bin/bash --noprofile --norc -c \
+        'source "$1" >&2; exec /usr/bin/env -0' bash "$argv[1]" </dev/null | string split0)
+    or return 1
+    for entry in $after
+        contains -- "$entry" $before; and continue
+        set -l assignment (string split -m1 = -- "$entry")
+        set -l name $assignment[1]
+        string match -qr '^[A-Za-z_][A-Za-z0-9_]*$' -- "$name"; or continue
+        switch $name
+            case _ PWD OLDPWD SHLVL
+                continue
         end
-        if test $name = PATH
-            set -gx PATH (string split : -- $val)
-        else
-            set -gx $name $val
-        end
-    end <$argv[1]
+        set -gx "$name" "$assignment[2]"
+    end
 end

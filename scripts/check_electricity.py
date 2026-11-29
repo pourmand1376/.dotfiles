@@ -14,6 +14,7 @@ Config can be overridden via environment variables:
   ELEC_DAYS_AHEAD how many days ahead to query
 """
 
+import fcntl
 import json
 import os
 import subprocess
@@ -319,6 +320,17 @@ def main():
             "Set them in ~/.localrc (see the electricity block there)."
         )
 
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    with (STATE_DIR / "sync.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            log("Another Calendar sync is already running; skipping.")
+            return
+        sync(dry_run)
+
+
+def sync(dry_run):
     today = datetime.now()
     from_date = jalali_str(today)
     to_date = jalali_str(today + timedelta(days=DAYS_AHEAD))

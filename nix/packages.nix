@@ -11,6 +11,11 @@ with pkgs;
   tuios # terminal window manager
   fzf
   fish
+  # Use the source pinned by nixpkgs. Fish loads it as-is on both platforms.
+  (runCommand "dotfiles-fzf-fish" { } ''
+    mkdir -p "$out/share"
+    ln -s ${fishPlugins.fzf-fish.src} "$out/share/fzf-fish"
+  '')
   zoxide
   eza
   starship

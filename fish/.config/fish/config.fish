@@ -12,7 +12,7 @@ set -gx EDITOR nvim
 set -gx OLLAMA_HOST http://127.0.0.1:2222
 set -gx BUN_INSTALL $HOME/.bun
 
-# ---- private stuff (shared with zsh, not in git) ------------------------
+# ---- private stuff (shared with bash and zsh, not in git) ---------------
 load_env_file $HOME/.localrc
 
 if status is-interactive
@@ -62,6 +62,15 @@ if status is-interactive
 
     # fzf.fish: Ctrl+R history, Ctrl+Alt+F files, Ctrl+Alt+L git log, etc.
     # keep vi-mode working with its bindings in both modes
+    for plugin in $HOME/.local/share/nix-tools/share/fzf-fish /run/current-system/sw/share/fzf-fish
+        if test -d "$plugin/functions"
+            set -g fish_function_path "$plugin/functions" $fish_function_path
+            set -g fish_complete_path "$plugin/completions" $fish_complete_path
+            source "$plugin/functions/fzf_configure_bindings.fish"
+            source "$plugin/conf.d/fzf.fish"
+            break
+        end
+    end
     if functions -q fzf_configure_bindings
         fzf_configure_bindings --directory=\ct
         for mode in default insert

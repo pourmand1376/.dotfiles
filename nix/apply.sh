@@ -27,12 +27,16 @@ ensure_homebrew() {
   NONINTERACTIVE=1 /bin/bash -c "$(/usr/bin/curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 }
 
-stow_all() {
+restow() {
   local stow="$1"; shift
   # -R also removes links to files deleted from the repo
   # README.md: ~/.hammerspoon is a hammerflow clone with its own README
-  "$stow" -R -d "$REPO_DIR" -t "$HOME" --ignore='README\.md' --ignore='\.DS_Store' "$@"
-  echo "Stowed: $*"
+  "$stow" -R -d "$REPO_DIR" -t "$HOME" --ignore='README\.md' --ignore='\.DS_Store' --ignore='^tests$' "$@"
+}
+
+stow_all() {
+  restow "$@"
+  echo "Stowed: ${*:2}"
 
   # warn about new top-level folders that are in no list, so nothing is missed
   local dir name
@@ -53,42 +57,10 @@ ensure_wezterm_plugins() {
   git clone https://github.com/abidibo/wezterm-cmdpicker "$dir"
 }
 
-ensure_codex_config() {
-  # Codex rewrites config.toml with private state (trusted project paths, hook hashes),
-  # so it stays untracked; only pin the approval settings at the top level
-  local cfg="$HOME/.codex/config.toml" kv key
-  mkdir -p "$(dirname "$cfg")"
-  touch "$cfg"
-  for kv in 'approval_policy = "on-request"' 'approvals_reviewer = "auto_review"' 'sandbox_mode = "workspace-write"'; do
-    key="${kv%% =*}"
-    # only touch the top-level key: lines before the first [table]
-    if awk -v k="$key" '/^\[/{exit} $0 ~ "^"k" *=" {f=1} END{exit !f}' "$cfg"; then
-      awk -v k="$key" -v kv="$kv" '/^\[/{t=1} !t && $0 ~ "^"k" *=" {$0=kv} 1' "$cfg" > "$cfg.tmp" && mv "$cfg.tmp" "$cfg"
-    else
-      { echo "$kv"; cat "$cfg"; } > "$cfg.tmp" && mv "$cfg.tmp" "$cfg"
-    fi
-  done
-}
-
-ensure_fish_plugins() {
-  # fisher + plugins are third-party code, not tracked in git; fish_plugins lists them
-  local fish_bin
-  fish_bin="$(command -v fish || true)"
-  [ -n "$fish_bin" ] || return 0
-  "$fish_bin" -c '
-    if not functions -q fisher
-      curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source
-      fisher install jorgebucaran/fisher
-    end
-    fisher update' >/dev/null && echo "Fish plugins synced"
-}
-
 switch_darwin() {
-  ensure_homebrew
-
   # Both Macs intentionally use the same shared configuration.
   local flake="$CONFIG_DIR#AmirMac"
-  local primary_user
+  local primary_user tools=/run/current-system/sw/bin
   primary_user="$(id -un)"
 
   # App Store apps are slow and need an App Store sign-in, so ask (default: skip)
@@ -97,38 +69,41 @@ switch_darwin() {
     read -r -p "Install App Store apps too? [y/N] " answer
     case "$answer" in [yY]*) mas=1 ;; esac
   fi
-  if command -v darwin-rebuild >/dev/null; then
-    sudo env "NIX_PRIMARY_USER=$primary_user" "NIX_MAS_APPS=$mas" darwin-rebuild switch --impure --flake "$flake"
-  else
-    # first run: build nix-darwin, then use its darwin-rebuild
-    local tmp
-    tmp="$(mktemp -d)/system"
-    NIX_PRIMARY_USER="$primary_user" NIX_MAS_APPS="$mas" "${NIX[@]}" build --impure "$CONFIG_DIR#darwinConfigurations.AmirMac.system" --out-link "$tmp"
-    sudo env "NIX_PRIMARY_USER=$primary_user" "NIX_MAS_APPS=$mas" "$tmp/sw/bin/darwin-rebuild" switch --impure --flake "$flake"
+  if [ ! -x "$tools/stow" ] || [ ! -x "$tools/darwin-rebuild" ]; then
+    # Build first so a fresh Mac can check for conflicts before activation, too.
+    NIX_PRIMARY_USER="$primary_user" NIX_MAS_APPS="$mas" "${NIX[@]}" build --impure "$CONFIG_DIR#darwinConfigurations.AmirMac.system" --out-link "$stage/system"
+    tools="$stage/system/sw/bin"
   fi
+  restow "$tools/stow" --simulate "${STOW_COMMON[@]}" "${STOW_MAC[@]}"
+  ensure_homebrew
+  sudo env "NIX_PRIMARY_USER=$primary_user" "NIX_MAS_APPS=$mas" "$tools/darwin-rebuild" switch --impure --flake "$flake"
 
   # packages now live in /run/current-system/sw; drop the old buildEnv link
   [ -L "$OUT_LINK" ] && rm "$OUT_LINK"
 
   stow_all /run/current-system/sw/bin/stow "${STOW_COMMON[@]}" "${STOW_MAC[@]}"
   ensure_wezterm_plugins
-  ensure_codex_config
-  ensure_fish_plugins
 }
 
 switch_linux() {
-  "${NIX[@]}" build "$CONFIG_DIR#default" --out-link "$OUT_LINK"
+  "${NIX[@]}" build "$CONFIG_DIR#default" --out-link "$stage/packages"
+  restow "$stage/packages/bin/stow" --simulate "${STOW_COMMON[@]}"
+  "${NIX[@]}" build "$(readlink "$stage/packages")" --out-link "$OUT_LINK"
   stow_all "$OUT_LINK/bin/stow" "${STOW_COMMON[@]}"
-  PATH="$OUT_LINK/bin:$PATH" ensure_fish_plugins
   echo "Nix packages applied: $(readlink "$OUT_LINK")"
 }
 
-switch() {
+switch() (
+  stage="$(mktemp -d)"
+  trap 'rm -rf -- "$stage"' EXIT
   mkdir -p "$HOME/.config/nix" "$HOME/.local/share"
-  ln -sfn "$CONFIG_DIR/nix.conf" "$HOME/.config/nix/nix.conf"
+  local nix_conf="$HOME/.config/nix/nix.conf"
+  if [ ! -e "$nix_conf" ] && [ ! -L "$nix_conf" ]; then
+    ln -s "$CONFIG_DIR/nix.conf" "$nix_conf"
+  fi
 
   if [ "$(uname)" = Darwin ]; then switch_darwin; else switch_linux; fi
-}
+)
 
 gc() {
   # old generations first (keeps 30 days of rollback), then unreferenced store paths

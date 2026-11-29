@@ -4,12 +4,14 @@ Dotfiles managed with [GNU stow](https://www.gnu.org/software/stow/), packages a
 
 ## Setup
 
+Install Nix first. See the [macOS and Linux setup instructions](nix/README.md#install-on-a-new-mac).
+
 ```bash
 git clone <this repo> ~/gitfolder/.dotfiles
 ~/gitfolder/.dotfiles/nix/apply.sh
 ```
 
-`nix/apply.sh` installs packages (nix, brew, App Store), applies macOS settings and stows every config folder into `$HOME`. See [nix/README.md](nix/README.md).
+`nix/apply.sh` installs the configured packages, applies macOS settings on Macs, and links the dotfiles for your platform into `$HOME`. See [nix/README.md](nix/README.md).
 
 After the first run, `~/.profile` defines:
 
@@ -34,7 +36,9 @@ stow -d ~/gitfolder/.dotfiles -t ~ folder_name
 - `scripts/` — standalone utilities
 - `archive/` — configs no longer in use
 
-## Install scripts
+## Historical install recipes
+
+Use `nix/apply.sh` for new installs. The recipes below are retained for reference; some replace existing dotfiles.
 
 - [Windows WSL](install/windows_wsl.sh)
 - [Windows Winget](install/windows_install.bat)

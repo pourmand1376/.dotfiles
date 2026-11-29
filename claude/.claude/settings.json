@@ -9,7 +9,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash '/Users/amirpourmand/.claude/hooks/herdr-agent-state.sh' session",
+            "command": "hook=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/herdr-agent-state.sh\"; if [ -f \"$hook\" ]; then exec bash \"$hook\" session; fi",
             "timeout": 10
           }
         ]
@@ -30,7 +30,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh '/Users/amirpourmand/.claude/hooks/notify-macos.sh'",
+            "command": "sh \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/notify-macos.sh\"",
             "timeout": 5
           },
           {
@@ -202,7 +202,7 @@
   "disableAgentView": true,
   "statusLine": {
     "type": "command",
-    "command": "bash ~/.claude/statusline-command.sh"
+    "command": "script=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/statusline-command.sh\"; if [ -f \"$script\" ]; then exec bash \"$script\"; fi"
   },
   "enabledPlugins": {
     "warp@claude-code-warp": true,
