@@ -64,5 +64,8 @@ if status is-interactive
     # keep vi-mode working with its bindings in both modes
     if functions -q fzf_configure_bindings
         fzf_configure_bindings --directory=\ct
+        for mode in default insert
+            bind --mode $mode ctrl-r fzf_shared_history
+        end
     end
 end

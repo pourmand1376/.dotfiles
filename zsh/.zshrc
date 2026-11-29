@@ -79,6 +79,13 @@ zinit light jeffreytse/zsh-vi-mode
 # Re-source fzf's keybindings after vi-mode finishes initializing.
 function zvm_after_init() {
   source <(fzf --zsh)
+
+  # Keep arrow-key history local while Ctrl+R searches shared history.
+  autoload -Uz add-zle-hook-widget
+  _local_history() {
+    zle set-local-history -n 1
+  }
+  add-zle-hook-widget line-init _local_history
 }
 
 eval "$(zoxide init zsh --cmd cd)"
