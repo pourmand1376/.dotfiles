@@ -24,6 +24,7 @@
                     },
                     {
                         "description": "Home row mods - opt, ctrl, cmd, shift",
+                        "enabled": false,
                         "manipulators": [
                             {
                                 "from": {
