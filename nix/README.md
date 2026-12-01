@@ -38,7 +38,11 @@ From the terminal: `nix search nixpkgs <name>`.
 - brew cask / formula, App Store app, macOS setting, Dock: edit `darwin.nix`
 - App Store ID: `mas search <name>`
 
-Then run `nixapply` and commit.
+From the repo root, run `just preflight` on macOS before `nixapply`. It runs the same syntax
+checks and tests as CI, lints the active Bash scripts with ShellCheck from the pinned nixpkgs,
+then builds the locked Darwin configuration and shows Nix package changes against the active
+system. It leaves the lockfile and active system alone. Homebrew, the App Store, and Stow are
+not exercised by the build. For just the syntax checks and tests, run `just check`.
 
 `nixapply` installs only what you added; it does not upgrade anything. Versions come from
 `flake.lock`, which only `nixup` changes, so existing packages stay the same build and are
