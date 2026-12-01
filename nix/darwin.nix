@@ -45,7 +45,7 @@
     };
 
     taps = [
-      "appautomaton/tap"
+      "fieldwork-ai/tap"
       "ankitpokhrel/jira-cli"
       {
         name = "asmvik/formulae";
@@ -61,8 +61,12 @@
     brews = [
       "coder" # nixpkgs has no cached build
       "atlassian/acli/acli" # nixpkgs: not available on aarch64-darwin
-      "container" # Apple's container runtime
-      "appautomaton/tap/docker-for-apple-container" # not in nixpkgs
+      {
+        name = "fieldwork-ai/tap/lighter"; # installs the Docker CLI as a dependency
+        conflicts_with = [ "docker-for-apple-container" ];
+      }
+      "docker-compose"
+      "docker-credential-helper" # macOS Keychain backend for Docker's osxkeychain credsStore
       "mole" # nixpkgs `mole-cleaner` lags brew (1.46 vs 1.55); nixpkgs `mole` is a different tool
       "wtfutil" # nixpkgs: not available on aarch64-darwin
       "mas" # used by brew bundle to install masApps below

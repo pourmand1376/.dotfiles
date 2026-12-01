@@ -48,6 +48,32 @@ Avoid `nix profile install nixpkgs#<name>`: it uses the latest nixpkgs instead o
 and is not recorded in this repo, so the other Mac won't get it. To try a tool once without
 installing it: `nix shell nixpkgs#<name>`.
 
+## Docker on macOS
+
+`nixapply` installs [lighter](https://github.com/fieldwork-ai/lighter), the Docker CLI, Docker Compose,
+and the macOS Keychain credential helper. Start the engine and check the active context:
+
+```bash
+lighter start
+docker context use lighter
+docker run --rm alpine echo 'hello from lighter'
+```
+
+If `docker compose version` fails or still uses OrbStack's plugin, link Homebrew's Compose plugin:
+
+```bash
+mkdir -p ~/.docker/cli-plugins
+ln -sfn "$(brew --prefix docker-compose)/bin/docker-compose" ~/.docker/cli-plugins/docker-compose
+docker compose version
+```
+
+Use `lighter stop` to shut down the engine, `lighter doctor` to diagnose startup, or `lighter install`
+to start it automatically at login.
+
+When switching from Apple Container, export any local-only images and back up any volumes you need;
+lighter does not import them. Stop Apple Container if it's running, then remove its Homebrew formulae
+with `brew uninstall docker-for-apple-container container`. `nixapply` leaves unlisted formulae installed.
+
 ## Dotfiles (stow)
 
 Every `nixapply` / `nixup` also re-stows the dotfile folders into `$HOME` (`stow -R`, which also
