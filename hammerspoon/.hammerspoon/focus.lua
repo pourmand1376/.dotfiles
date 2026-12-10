@@ -35,12 +35,16 @@ local BLOCKED_HOSTS = {
 	"x.com", "twitter.com",
 	"instagram.com",
 }
--- { url, weight }: higher weight = picked more often
-local REDIRECTS = {
-	{ "https://motamem.org", 40 },
-	{ "https://substack.com/home", 40 },
-	{ "https://app.raindrop.io/my/58953882", 10 },
-	{ "https://fidibo.com/library/book/all", 10 },
+local REDIRECT_URLS = {
+	"https://www.goodpapers.org/?t=month#trending",
+	"https://huggingface.co/papers/trending",
+	"https://arxiv.itsnick.co/top",
+	"https://hntoplinks.com/month",
+	"https://www.readsomethinggreat.com/",
+	"https://hackerhub.app/",
+	"https://www.lesswrong.com/bestoflesswrong",
+	"https://readsomethingwonderful.com/",
+	"https://globeread.com/?utm_source=chatgpt.com",
 }
 
 -- bundle id → AppleScript name of the current tab
@@ -49,8 +53,6 @@ local BROWSERS = {
 	["com.microsoft.edgemac"] = "active tab",
 	["com.apple.Safari"] = "current tab",
 }
-
-math.randomseed(os.time())
 
 -- ── "how long?" menu (shared by Telegram and sites) ────────
 local menu = nil  -- chooser while it's open; one menu at a time
@@ -96,17 +98,6 @@ focusTelegramWatcher = hs.application.watcher.new(function(_, event, app)
 end)
 focusTelegramWatcher:start()
 -- ── site redirect ───────────────────────────────────────────
-local function pickRedirect()
-	local total = 0
-	for _, r in ipairs(REDIRECTS) do total = total + r[2] end
-	local roll = math.random() * total
-	for _, r in ipairs(REDIRECTS) do
-		roll = roll - r[2]
-		if roll <= 0 then return r[1] end
-	end
-	return REDIRECTS[#REDIRECTS][1]
-end
-
 local function isBlocked(host)
 	for _, blocked in ipairs(BLOCKED_HOSTS) do
 		if host == blocked or host:sub(-(#blocked + 1)) == "." .. blocked then
@@ -118,6 +109,10 @@ end
 
 local siteUnlockedUntil = {}  -- blocked host → os.time() it stays open until
 
+local function scriptString(text)
+	return '"' .. text:gsub('[\\"]', '\\%0') .. '"'
+end
+
 local function checkBrowser()
 	local front = hs.application.frontmostApplication()
 	if not front then return end
@@ -125,24 +120,43 @@ local function checkBrowser()
 	local tab = BROWSERS[bid]
 	if not tab then return end
 
-	local target = 'tell application id "' .. bid .. '" to '
-	local ok, url = hs.osascript.applescript(target .. "get URL of " .. tab .. " of front window")
-	if not ok or type(url) ~= "string" then return end
+	local safari = tab == "current tab"
+	local currentTab = tab .. " of front window"
+	local tabProperty = safari and "index" or "id"
+	local target = 'tell application id "' .. bid .. '"'
+	local ok, details = hs.osascript.applescript(target .. " to get {URL of " .. currentTab
+		.. ", id of front window, " .. tabProperty .. " of " .. currentTab .. "}")
+	if not ok or type(details) ~= "table" then return end
+	local url, windowID, tabID = table.unpack(details)
+	if type(url) ~= "string" or not tonumber(windowID) or not tonumber(tabID) then return end
 
 	local host = url:match("^%a[%w+.-]*://([^/:?#]+)")
 	local blocked = host and isBlocked(host:lower())
 	if not blocked then return end
 	if os.time() < (siteUnlockedUntil[blocked] or 0) then return end
 
-	local dest = pickRedirect()
-	hs.osascript.applescript(target .. "set URL of " .. tab .. ' of front window to "' .. dest .. '"')
+	local tabRef = safari and ("tab " .. tabID .. " of window id " .. windowID)
+		or ("tab id " .. scriptString(tostring(tabID)) .. " of window id " .. scriptString(tostring(windowID)))
+	local destination = REDIRECT_URLS[math.random(#REDIRECT_URLS)]
+	local setURL = "set URL of " .. tabRef .. " to "
+	hs.osascript.applescript(target .. " to " .. setURL .. scriptString(destination))
 	if menu then
-		hs.alert.show(blocked .. "  →  " .. dest:match("://([^/]+)"), 2)
+		hs.alert.show(blocked .. "  →  " .. destination:match("://([^/]+)"), 2)
 		return
 	end
 	local function unlock(minutes)
-		siteUnlockedUntil[blocked] = os.time() + minutes * 60
-		hs.urlevent.openURLWithBundle(url, bid)
+		local command = setURL .. scriptString(url)
+		if safari then
+			-- shortcut: Safari exposes only tab index; check the URL in case tabs shifted.
+			local origin = destination:match("^https?://[^/]+") .. "/"
+			command = "if not (URL of " .. tabRef .. " is " .. scriptString(url)
+				.. " or URL of " .. tabRef .. " starts with " .. scriptString(origin)
+				.. ") then return false\n" .. command
+		end
+		local restored, changed = hs.osascript.applescript(target .. "\n" .. command .. "\nreturn true\nend tell")
+		if restored and changed then
+			siteUnlockedUntil[blocked] = os.time() + minutes * 60
+		end
 	end
 	askMinutes(blocked, unlock)
 end

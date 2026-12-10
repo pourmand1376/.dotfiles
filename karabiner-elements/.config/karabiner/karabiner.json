@@ -805,6 +805,7 @@
                     },
                     {
                         "description": "Simultaneous keys (jk -> Escape, kl -> Enter) - English Layout Only",
+                        "enabled": false,
                         "manipulators": [
                             {
                                 "conditions": [

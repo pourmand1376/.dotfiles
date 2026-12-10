@@ -164,7 +164,7 @@
 
     NSGlobalDomain = {
       KeyRepeat = 2;
-      InitialKeyRepeat = 10;
+      InitialKeyRepeat = 15;
     };
 
     LaunchServices.LSQuarantine = false; # no "Are you sure you want to open" dialog
