@@ -1,0 +1,217 @@
+---@diagnostic disable: undefined-global
+
+local flashspace = "/Applications/FlashSpace.app/Contents/Resources/flashspace"
+local flashspaceID = "pl.wojciechkulik.FlashSpace"
+local profilesPath = os.getenv("HOME") .. "/.config/flashspace/profiles.json"
+local workspaceOrder = { "D", "R", "T", "G", "E", "W", "F", "X", "V" }
+local bar = {}
+local request = 0
+local snapshot
+local manuallyHidden = false
+local appIcons = {}
+local hideButtonID = 1
+
+local function workspaceLabel(name)
+	return name:match("%(([^()]+)%)$") or name
+end
+
+local iconStep = 12
+
+local function iconGroupWidth(count)
+	return count > 0 and 18 + (count - 1) * iconStep or 0
+end
+
+local function onClick(_, event, id)
+	if event ~= "mouseUp" then return end
+	if id == hideButtonID then return bar.toggle() end
+	if type(id) ~= "string" or id == "_canvas_" then return end
+	hs.task.new(flashspace, function(code, output, errors)
+		if code ~= 0 then hs.printf("FlashSpace: %s%s", output, errors) end
+	end, { "workspace", "--name", id }):start()
+end
+
+local function workspaceIcons(profileName)
+	-- shortcut: read the dotfiles' JSON profiles; use the CLI if the config format changes.
+	if not hs.fs.attributes(profilesPath) then return {} end
+	local profiles = hs.json.read(profilesPath)
+	local running = {}
+	for _, app in ipairs(hs.application.runningApplications()) do
+		local id = app:bundleID()
+		if id then running[id] = true end
+	end
+
+	local icons = {}
+	for _, profile in ipairs(profiles and profiles.profiles or {}) do
+		if profile.name == profileName then
+			for _, workspace in ipairs(profile.workspaces or {}) do
+				local images = {}
+				for _, app in ipairs(workspace.apps or {}) do
+					local id = app.bundleIdentifier
+					if running[id] then
+						appIcons[id] = appIcons[id] or hs.image.imageFromAppBundle(id)
+						images[#images + 1] = appIcons[id]
+						if #images == 3 then break end
+					end
+				end
+				icons[workspace.name] = images
+			end
+			break
+		end
+	end
+	return icons
+end
+
+local function draw()
+	if not snapshot then return end
+	local frame = snapshot.frame
+	local workspaces = snapshot.workspaces
+	local icons = workspaceIcons(snapshot.profile)
+
+	if not bar.canvas then
+		bar.canvas = hs.canvas.new(frame)
+			:level(hs.canvas.windowLevels.status + 1)
+			:behavior({ "canJoinAllSpaces", "stationary", "ignoresCycle" })
+			:clickActivating(false)
+			:mouseCallback(onClick)
+	end
+
+	local surface = { hex = "313244" }
+	local hideButton = { x = 6, y = 4, w = 78, h = frame.h - 8 }
+	local elements = {
+		{ type = "rectangle", action = "fill", fillColor = surface },
+		{
+			type = "rectangle",
+			id = hideButtonID,
+			action = "strokeAndFill",
+			frame = hideButton,
+			roundedRectRadii = { xRadius = 6, yRadius = 6 },
+			fillColor = surface,
+			strokeColor = { hex = "45475A" },
+			strokeWidth = 1,
+			trackMouseUp = true,
+		},
+		{
+			type = "text",
+			text = "− Hyper+/",
+			textFont = "Menlo-Bold",
+			textSize = 12,
+			textColor = { hex = "CDD6F4" },
+			textAlignment = "center",
+			frame = { x = hideButton.x, y = math.floor((frame.h - 16) / 2), w = hideButton.w, h = 18 },
+		},
+	}
+	local widths, totalWidth = {}, 0
+	for index, name in ipairs(workspaces) do
+		widths[index] = math.max(43, 35 + iconGroupWidth(#(icons[name] or {})))
+		totalWidth = totalWidth + widths[index]
+	end
+	-- shortcut: leave room before the notch; use the display's safe area if dense layouts need it.
+	local x = hideButton.x + hideButton.w + 6
+	local scale = math.min(1, (frame.w * 0.85 - x) / totalWidth)
+	for index, name in ipairs(workspaces) do
+		local selected = name == snapshot.active
+		local width = widths[index] * scale
+		local images = icons[name] or {}
+		elements[#elements + 1] = {
+			type = "rectangle",
+			id = name,
+			action = "strokeAndFill",
+			frame = { x = x, y = 4, w = width - 4 * scale, h = frame.h - 8 },
+			roundedRectRadii = { xRadius = 6, yRadius = 6 },
+			fillColor = selected and { hex = "89B4FA" } or surface,
+			strokeColor = { hex = selected and "89B4FA" or "45475A" },
+			strokeWidth = 1,
+			trackMouseUp = true,
+		}
+		local iconSize = math.min(16 * scale, frame.h - 8)
+		for iconIndex, image in ipairs(images) do
+			elements[#elements + 1] = {
+				type = "image",
+				image = image,
+				imageScaling = "scaleProportionally",
+				frame = {
+					x = x + (8 + (iconIndex - 1) * iconStep) * scale,
+					y = math.floor((frame.h - iconSize) / 2),
+					w = iconSize,
+					h = iconSize,
+				},
+			}
+		end
+		local textStart = ((#images > 0 and 6 or 2) + iconGroupWidth(#images)) * scale
+		elements[#elements + 1] = {
+			type = "text",
+			text = workspaceLabel(name),
+			textFont = "Menlo-Bold",
+			textSize = 13,
+			textColor = { hex = selected and "181825" or "CDD6F4" },
+			textAlignment = "center",
+			textLineBreak = "truncateTail",
+			frame = {
+				x = x + textStart,
+				y = math.floor((frame.h - 16) / 2),
+				w = width - 6 * scale - textStart,
+				h = 18,
+			},
+		}
+		x = x + width
+	end
+	bar.canvas:frame(frame):replaceElements(elements):show()
+end
+
+local function hide()
+	snapshot = nil
+	if bar.canvas then bar.canvas:hide() end
+end
+
+function bar.refresh()
+	request = request + 1
+	if manuallyHidden then return hide() end
+	local currentRequest = request
+	local screen = hs.screen.primaryScreen()
+	if not screen then return hide() end
+	local frame = screen:fullFrame()
+	frame.w = math.floor(frame.w / 2)
+	frame.h = screen:frame().y - frame.y
+	if frame.h <= 8 or not hs.application.get(flashspaceID) then return hide() end
+
+	-- Keep a blank first line if there's no active workspace on this display.
+	hs.task.new("/bin/sh", function(code, output)
+		if currentRequest ~= request then return end
+		if code ~= 0 then return hide() end
+		local active, profile, names = output:match("^([^\r\n]*)\r?\n([^\r\n]*)\r?\n(.*)$")
+		if not names then return hide() end
+		local available = {}
+		for name in names:gmatch("[^\r\n]+") do available[workspaceLabel(name)] = name end
+		local workspaces = {}
+		for _, label in ipairs(workspaceOrder) do
+			if available[label] then workspaces[#workspaces + 1] = available[label] end
+		end
+		if #workspaces == 0 then return hide() end
+		snapshot = { frame = frame, active = active, profile = profile, workspaces = workspaces }
+		draw()
+	end, {
+		"-c", [[
+			active=$("$0" get-workspace --display "$1") || active=""
+			profile=$("$0" get-profile) || profile=""
+			printf '%s\n' "$active" "$profile"
+			exec "$0" list-workspaces
+		]],
+		flashspace, screen:name(),
+	}):start()
+end
+
+function bar.toggle()
+	manuallyHidden = not manuallyHidden
+	bar.refresh()
+end
+
+bar.toggleHotkey = hs.hotkey.bind({ "ctrl", "alt", "cmd" }, "/", bar.toggle)
+bar.screenWatcher = hs.screen.watcher.new(bar.refresh):start()
+bar.appWatcher = hs.application.watcher.new(function(_, event)
+	local events = hs.application.watcher
+	if event == events.terminated and not hs.application.get(flashspaceID) then return bar.refresh() end
+	if event == events.launched or event == events.terminated then draw() end
+end):start()
+bar.refresh()
+
+return bar

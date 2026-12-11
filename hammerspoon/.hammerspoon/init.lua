@@ -32,6 +32,8 @@ end
 -- Telegram friction + distracting-site redirect (see focus.lua)
 require("focus")
 
+flashspaceBar = require("flashspace_bar")
+
 -- Watch the dotfiles directory as well because Stow links the config files.
 configWatchers = {
 	hs.pathwatcher.new(hs.configdir, hs.reload):start(),

@@ -37,7 +37,8 @@ My Raycast Shortcuts:
 - Hyper + V -> Clipboard History
 - Hyper + D, S -> Homerow
 
-
+FlashSpace workspace bar:
+- **Hyper + `/`** toggles the overlay. Hold **Return** for Hyper. You can also click **− Hyper+/** at the top left to hide the overlay and reveal the native Apple and application menus.
 
 Calendar
 - Alerts -> Five minutes before 
