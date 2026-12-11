@@ -1,10 +1,15 @@
 {
   "activeWorkspaceOnFocusChange" : true,
   "alternativeDisplays" : "",
+  "autoAssignAlreadyAssignedApps" : false,
+  "autoAssignAppsToWorkspaces" : false,
   "centerCursorOnFocusChange" : true,
-  "centerCursorOnWorkspaceChange" : true,
+  "centerCursorOnWorkspaceChange" : false,
   "changeWorkspaceOnAppAssign" : true,
   "checkForUpdatesAutomatically" : true,
+  "cornerHiddenApps" : [
+
+  ],
   "displayMode" : "dynamic",
   "enableFocusManagement" : true,
   "enableIntegrations" : true,
@@ -13,6 +18,7 @@
   "enableSpaceControlAnimations" : true,
   "enableSpaceControlTilesAnimations" : true,
   "enableSwipeGestures" : true,
+  "enableWorkspaceSwitcher" : true,
   "enableWorkspaceTransitions" : false,
   "floatingApps" : [
     {
@@ -25,8 +31,15 @@
   "keepUnassignedAppsOnSwitch" : true,
   "loopWorkspaces" : true,
   "loopWorkspacesOnAllDisplays" : false,
+  "menuBarBoldIcon" : false,
+  "menuBarBoldTitle" : false,
   "menuBarDisplayAliases" : "",
+  "menuBarIconSpacing" : 4,
+  "menuBarMinWidth" : 20,
+  "menuBarTitleScriptPath" : "",
   "menuBarTitleTemplate" : "$WORKSPACE",
+  "menuBarTitleUseScript" : false,
+  "menuBarUseMonospaceFont" : false,
   "pipApps" : [
     {
       "bundleIdentifier" : "com.microsoft.edgemac",
@@ -47,9 +60,12 @@
   "runScriptOnProfileChange" : "/Applications/Hammerspoon.app/Contents/Frameworks/hs/hs -c 'if flashspaceBar then flashspaceBar.refresh() end'",
   "runScriptOnWorkspaceChange" : "",
   "showFloatingNotifications" : true,
+  "showMenuBar" : false,
   "showMenuBarIcon" : true,
   "showMenuBarTitle" : true,
+  "showRecentWorkspaceWhenActivatedTwice" : false,
   "showSpaceControl" : "f4",
+  "showWorkspaceSwitcher" : "opt+tab",
   "skipEmptyWorkspacesOnSwitch" : true,
   "spaceControlCurrentDisplayWorkspaces" : false,
   "spaceControlHideEmptyWorkspaces" : false,
@@ -66,6 +82,10 @@
   "swipeUp4FingerAction" : "none",
   "switchWorkspaceOnCursorScreen" : false,
   "switchWorkspaceWhenPipCloses" : true,
+  "workspaceSwitcherCurrentDisplayWorkspaces" : true,
+  "workspaceSwitcherShowScreenshots" : true,
+  "workspaceSwitcherSortByLastActivation" : false,
+  "workspaceSwitcherVisibleWorkspaces" : 5,
   "workspaceTransitionDimming" : 0.2,
   "workspaceTransitionDuration" : 0.3
 }
