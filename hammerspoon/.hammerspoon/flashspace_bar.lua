@@ -29,11 +29,21 @@ local function runFlashSpace(args)
 	end, args):start()
 end
 
+local function menuItems()
+	return {
+		{ title = (manuallyHidden and "Show" or "Hide") .. " Workspace Bar (Hyper+/)", fn = bar.toggle },
+		{ title = (notes.isActive() and "Hide" or "Show") .. " Note (Hyper+N)", fn = notes.toggle },
+		{ title = "Space Control (F4)", fn = function() runFlashSpace({ "open-space-control" }) end },
+		{ title = "Previous Window (Hyper+Tab)", fn = function() runFlashSpace({ "focus", "--prev-window" }) end },
+	}
+end
+
 local function onClick(canvas, event, id)
 	if event ~= "mouseUp" then return end
 	if id == menuButtonID then
 		local frame = canvas:frame()
-		return bar.menu:popupMenu({ x = frame.x + menuButtonInset, y = frame.y + frame.h })
+		-- Leave room above the popup so AppKit doesn't clip its first row.
+		return bar.menu:setMenu(menuItems()):popupMenu({ x = frame.x + menuButtonInset, y = frame.y + frame.h + 8 })
 	end
 	if type(id) ~= "string" or id == "_canvas_" then return end
 	runFlashSpace({ "workspace", "--name", id })
@@ -211,18 +221,15 @@ end
 
 function bar.toggle()
 	manuallyHidden = not manuallyHidden
-	if manuallyHidden then bar.menu:returnToMenuBar() else bar.menu:removeFromMenuBar() end
+	if manuallyHidden then
+		bar.menu:setMenu(menuItems):returnToMenuBar()
+	else
+		bar.menu:removeFromMenuBar()
+	end
 	bar.refresh()
 end
 
-bar.menu = hs.menubar.new(false):setTitle("☰"):setTooltip("FlashSpace controls"):setMenu(function()
-	return {
-		{ title = (manuallyHidden and "Show" or "Hide") .. " Workspace Bar (Hyper+/)", fn = bar.toggle },
-		{ title = (notes.isActive() and "Hide" or "Show") .. " Note (Hyper+N)", fn = notes.toggle },
-		{ title = "Space Control (F4)", fn = function() runFlashSpace({ "open-space-control" }) end },
-		{ title = "Previous Window (Hyper+Tab)", fn = function() runFlashSpace({ "focus", "--prev-window" }) end },
-	}
-end)
+bar.menu = hs.menubar.new(false):setTitle("☰"):setTooltip("FlashSpace controls")
 
 bar.toggleHotkey = hs.hotkey.bind({ "ctrl", "alt", "cmd" }, "/", bar.toggle)
 bar.screenWatcher = hs.screen.watcher.new(bar.refresh):start()
