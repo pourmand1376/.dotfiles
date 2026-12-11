@@ -30,7 +30,7 @@ ensure_homebrew() {
 restow() {
   local stow="$1"; shift
   # -R also removes links to files deleted from the repo
-  # README.md: ~/.hammerspoon is a hammerflow clone with its own README
+  # README.md: some installations already have a local ~/.hammerspoon/README.md
   "$stow" -R -d "$REPO_DIR" -t "$HOME" --ignore='README\.md' --ignore='\.DS_Store' --ignore='^tests$' "$@"
 }
 

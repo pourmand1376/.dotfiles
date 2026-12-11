@@ -1,4 +1,3 @@
-First you should follow instructions on this website to clone the repo. 
-Then you would just create a symlink for that in our .dotfiles folder using `stow hammerspoon -t $HOME` 
+# Hammerspoon
 
-https://hammerflow.dev/
+`nix/apply.sh` installs Hammerspoon and links this configuration. To link it separately, run `stow hammerspoon -t "$HOME"` from the dotfiles root.
