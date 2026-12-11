@@ -1,5 +1,6 @@
 ---@diagnostic disable: undefined-global
 
+local notes = require("notes")
 local flashspace = "/Applications/FlashSpace.app/Contents/Resources/flashspace"
 local flashspaceID = "pl.wojciechkulik.FlashSpace"
 local profilesPath = os.getenv("HOME") .. "/.config/flashspace/profiles.json"
@@ -9,7 +10,8 @@ local request = 0
 local snapshot
 local manuallyHidden = false
 local appIcons = {}
-local hideButtonID = 1
+local menuButtonID = 1
+local menuButtonInset = 6
 
 local function workspaceLabel(name)
 	return name:match("%(([^()]+)%)$") or name
@@ -21,23 +23,31 @@ local function iconGroupWidth(count)
 	return count > 0 and 18 + (count - 1) * iconStep or 0
 end
 
-local function onClick(_, event, id)
-	if event ~= "mouseUp" then return end
-	if id == hideButtonID then return bar.toggle() end
-	if type(id) ~= "string" or id == "_canvas_" then return end
+local function runFlashSpace(args)
 	hs.task.new(flashspace, function(code, output, errors)
 		if code ~= 0 then hs.printf("FlashSpace: %s%s", output, errors) end
-	end, { "workspace", "--name", id }):start()
+	end, args):start()
+end
+
+local function onClick(canvas, event, id)
+	if event ~= "mouseUp" then return end
+	if id == menuButtonID then
+		local frame = canvas:frame()
+		return bar.menu:popupMenu({ x = frame.x + menuButtonInset, y = frame.y + frame.h })
+	end
+	if type(id) ~= "string" or id == "_canvas_" then return end
+	runFlashSpace({ "workspace", "--name", id })
 end
 
 local function workspaceIcons(profileName)
 	-- shortcut: read the dotfiles' JSON profiles; use the CLI if the config format changes.
 	if not hs.fs.attributes(profilesPath) then return {} end
 	local profiles = hs.json.read(profilesPath)
-	local running = {}
-	for _, app in ipairs(hs.application.runningApplications()) do
-		local id = app:bundleID()
-		if id then running[id] = true end
+	local hasWindow = {}
+	for _, window in ipairs(bar.windowFilter:getWindows()) do
+		local app = window:application()
+		local id = app and app:bundleID()
+		if id then hasWindow[id] = true end
 	end
 
 	local icons = {}
@@ -47,7 +57,7 @@ local function workspaceIcons(profileName)
 				local images = {}
 				for _, app in ipairs(workspace.apps or {}) do
 					local id = app.bundleIdentifier
-					if running[id] then
+					if hasWindow[id] then
 						appIcons[id] = appIcons[id] or hs.image.imageFromAppBundle(id)
 						images[#images + 1] = appIcons[id]
 						if #images == 3 then break end
@@ -76,14 +86,14 @@ local function draw()
 	end
 
 	local surface = { hex = "313244" }
-	local hideButton = { x = 6, y = 4, w = 78, h = frame.h - 8 }
+	local menuButton = { x = menuButtonInset, y = 4, w = 32, h = frame.h - 8 }
 	local elements = {
 		{ type = "rectangle", action = "fill", fillColor = surface },
 		{
 			type = "rectangle",
-			id = hideButtonID,
+			id = menuButtonID,
 			action = "strokeAndFill",
-			frame = hideButton,
+			frame = menuButton,
 			roundedRectRadii = { xRadius = 6, yRadius = 6 },
 			fillColor = surface,
 			strokeColor = { hex = "45475A" },
@@ -92,12 +102,11 @@ local function draw()
 		},
 		{
 			type = "text",
-			text = "− Hyper+/",
-			textFont = "Menlo-Bold",
-			textSize = 12,
+			text = "☰",
+			textSize = 16,
 			textColor = { hex = "CDD6F4" },
 			textAlignment = "center",
-			frame = { x = hideButton.x, y = math.floor((frame.h - 16) / 2), w = hideButton.w, h = 18 },
+			frame = { x = menuButton.x, y = math.floor((frame.h - 20) / 2), w = menuButton.w, h = 22 },
 		},
 	}
 	local widths, totalWidth = {}, 0
@@ -106,7 +115,7 @@ local function draw()
 		totalWidth = totalWidth + widths[index]
 	end
 	-- shortcut: leave room before the notch; use the display's safe area if dense layouts need it.
-	local x = hideButton.x + hideButton.w + 6
+	local x = menuButton.x + menuButton.w + 6
 	local scale = math.min(1, (frame.w * 0.85 - x) / totalWidth)
 	for index, name in ipairs(workspaces) do
 		local selected = name == snapshot.active
@@ -202,15 +211,30 @@ end
 
 function bar.toggle()
 	manuallyHidden = not manuallyHidden
+	if manuallyHidden then bar.menu:returnToMenuBar() else bar.menu:removeFromMenuBar() end
 	bar.refresh()
 end
 
+bar.menu = hs.menubar.new(false):setTitle("☰"):setTooltip("FlashSpace controls"):setMenu(function()
+	return {
+		{ title = (manuallyHidden and "Show" or "Hide") .. " Workspace Bar (Hyper+/)", fn = bar.toggle },
+		{ title = (notes.isActive() and "Hide" or "Show") .. " Note (Hyper+N)", fn = notes.toggle },
+		{ title = "Space Control (F4)", fn = function() runFlashSpace({ "open-space-control" }) end },
+		{ title = "Previous Window (Hyper+Tab)", fn = function() runFlashSpace({ "focus", "--prev-window" }) end },
+	}
+end)
+
 bar.toggleHotkey = hs.hotkey.bind({ "ctrl", "alt", "cmd" }, "/", bar.toggle)
 bar.screenWatcher = hs.screen.watcher.new(bar.refresh):start()
+local filter = hs.window.filter
+local iconRefresh = hs.timer.delayed.new(0.15, draw)
+-- Include hidden windows and Hammerspoon's default roles (Calendar uses AXDialog).
+bar.windowFilter = filter.new(true):setDefaultFilter({})
+	:subscribe({ filter.windowAllowed, filter.windowRejected }, function() iconRefresh:start() end)
 bar.appWatcher = hs.application.watcher.new(function(_, event)
 	local events = hs.application.watcher
 	if event == events.terminated and not hs.application.get(flashspaceID) then return bar.refresh() end
-	if event == events.launched or event == events.terminated then draw() end
+	if event == events.launched or event == events.terminated then iconRefresh:start() end
 end):start()
 bar.refresh()
 

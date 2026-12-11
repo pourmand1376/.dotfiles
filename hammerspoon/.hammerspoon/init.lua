@@ -32,6 +32,24 @@ end
 -- Telegram friction + distracting-site redirect (see focus.lua)
 require("focus")
 
+local englishApps = {
+	["com.github.wez.wezterm"] = true,
+	["com.todesktop.230313mzl4w4u92"] = true, -- Cursor
+	["dev.zed.Zed"] = true,
+}
+
+local function useEnglishForCoding(app)
+	if app and englishApps[app:bundleID()] and hs.keycodes.currentSourceID() ~= "com.apple.keylayout.ABC" then
+		hs.keycodes.currentSourceID("com.apple.keylayout.ABC")
+	end
+end
+
+englishInputWatcher = hs.application.watcher.new(function(_, event, app)
+	if event == hs.application.watcher.activated then useEnglishForCoding(app) end
+end):start()
+useEnglishForCoding(hs.application.frontmostApplication())
+
+require("notes")
 flashspaceBar = require("flashspace_bar")
 
 -- Watch the dotfiles directory as well because Stow links the config files.

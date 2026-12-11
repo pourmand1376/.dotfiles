@@ -38,7 +38,11 @@ My Raycast Shortcuts:
 - Hyper + D, S -> Homerow
 
 FlashSpace workspace bar:
-- **Hyper + `/`** toggles the overlay. Hold **Return** for Hyper. You can also click **− Hyper+/** at the top left to hide the overlay and reveal the native Apple and application menus.
+- Click **☰** at the top left. When the workspace bar is hidden, **☰** moves to the macOS menu bar. Hold **Return** for Hyper.
+- **Hyper + `/`**: Toggle the workspace bar.
+- **Hyper + N**: Toggle the Obsidian split.
+- **F4**: Open Space Control, the workspace overview.
+- **Hyper + Tab**: Focus the previous window in the current workspace.
 
 Calendar
 - Alerts -> Five minutes before 
