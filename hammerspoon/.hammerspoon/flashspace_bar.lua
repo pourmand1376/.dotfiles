@@ -107,8 +107,9 @@ local function draw()
 	local icons = workspaceIcons(snapshot.profile)
 
 	if not bar.canvas then
+		-- Cover native app menus while leaving Vorssaint's notch panel above the bar.
 		bar.canvas = hs.canvas.new(frame)
-			:level(hs.canvas.windowLevels.status + 1)
+			:level(hs.canvas.windowLevels.mainMenu + 1)
 			:behavior({ "canJoinAllSpaces", "stationary", "ignoresCycle" })
 			:clickActivating(false)
 			:mouseCallback(onClick)
@@ -210,9 +211,11 @@ function bar.refresh()
 		return hide()
 	end
 	local frame = screen:fullFrame()
-	frame.w = math.floor(frame.w / 2)
+	frame.w = math.floor(frame.w * 0.45)
 	frame.h = screen:frame().y - frame.y
-	local showBar = not manuallyHidden and frame.h > 8
+	local space = hs.spaces.activeSpaceOnScreen(screen)
+	local fullscreen = space and hs.spaces.spaceType(space) == "fullscreen"
+	local showBar = not manuallyHidden and frame.h > 8 and not fullscreen
 	if not showBar then hide() end
 
 	-- Keep a blank first line if there's no active workspace on this display.
@@ -246,11 +249,15 @@ function bar.refresh()
 	}):start()
 end
 
+local restoreTimer = hs.timer.delayed.new(60 * 60, function() bar.toggle() end)
+
 function bar.toggle()
 	manuallyHidden = not manuallyHidden
 	if manuallyHidden then
+		restoreTimer:start()
 		bar.menu:setMenu(menuItems):returnToMenuBar()
 	else
+		restoreTimer:stop()
 		bar.menu:removeFromMenuBar()
 	end
 	bar.refresh()
@@ -260,6 +267,7 @@ bar.menu = hs.menubar.new(false):setTitle("☰"):setTooltip("FlashSpace controls
 
 bar.toggleHotkey = hs.hotkey.bind({ "ctrl", "alt", "cmd" }, "/", bar.toggle)
 bar.screenWatcher = hs.screen.watcher.new(bar.refresh):start()
+bar.spaceWatcher = hs.spaces.watcher.new(bar.refresh):start()
 local filter = hs.window.filter
 local iconRefresh = hs.timer.delayed.new(0.15, draw)
 -- Include hidden windows and Hammerspoon's default roles (Calendar uses AXDialog).

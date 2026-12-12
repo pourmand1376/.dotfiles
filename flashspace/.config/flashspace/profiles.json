@@ -160,6 +160,16 @@
               "bundleIdentifier" : "com.openai.codex",
               "iconPath" : "/Applications/ChatGPT.app/Contents/Resources/electron.icns",
               "name" : "ChatGPT"
+            },
+            {
+              "bundleIdentifier" : "com.apple.systempreferences",
+              "iconPath" : "/System/Applications/System Settings.app/Contents/Resources/Settings.icns",
+              "name" : "System Settings"
+            },
+            {
+              "bundleIdentifier" : "com.apple.AppStore",
+              "iconPath" : "/System/Applications/App Store.app/Contents/Resources/AppIcon.icns",
+              "name" : "App Store"
             }
           ],
           "display" : "S24C36x",
