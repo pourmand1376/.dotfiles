@@ -1,5 +1,6 @@
 ---@diagnostic disable: undefined-global
 
+local frames = require("window_frames")
 local flashspace = "/Applications/FlashSpace.app/Contents/Resources/flashspace"
 local obsidian = "md.obsidian"
 local stateKey = "meetingLayout" -- Also recover layouts started before the shortcut changed.
@@ -25,41 +26,11 @@ local function bundleIDs(output)
 	return ids
 end
 
-local function saveWindow(window)
-	local id, app = window:id(), window:application()
-	if not id or not app then return end
-	return {
-		id = id,
-		pid = app:pid(),
-		frame = window:frame().table,
-		minimized = window:isMinimized(),
-	}
-end
-
-local function restoreWindow(saved)
-	if not saved then return end
-	local app = hs.application.applicationForPID(saved.pid)
-	local window = app and app:getWindow(saved.id)
-	if not window or window:isFullScreen() then return end
-	window:setFrame(saved.frame)
-	if saved.minimized then window:minimize() end
-	return window
-end
-
-local function placeWindow(window, frame)
-	window:setFrame(frame)
-	local actual = window:frame()
-	for edge, value in pairs(frame) do
-		if math.abs(actual[edge] - value) > 2 then return false end
-	end
-	return true
-end
-
 local function finish(state, message)
 	local focused = hs.window.focusedWindow()
 	local screen = focused and focused:screen()
-	restoreWindow(state.notes)
-	local left = restoreWindow(state.left)
+	frames.restore(state.notes)
+	local left = frames.restore(state.left)
 	local function restored(_, err)
 		if err then return done(err .. " — press Hyper+N to retry cleanup") end
 		if left and left:isVisible() and left:screen() == screen then left:focus() end
@@ -86,7 +57,7 @@ end
 local function arrangeNotes(left, state)
 	local originalNotes = notesWindow()
 	if originalNotes then
-		state.notes = saveWindow(originalNotes)
+		state.notes = frames.save(originalNotes)
 		hs.settings.set(stateKey, state)
 	end
 	if not hs.application.launchOrFocusByBundleID(obsidian) then
@@ -103,14 +74,14 @@ local function arrangeNotes(left, state)
 		if notes:isFullScreen() then return finish(state, "Exit Obsidian's macOS full-screen mode first") end
 		local screen = left:screen()
 		if not screen or not left:isVisible() then return finish(state, "The original window is no longer visible") end
-		if not state.notes or state.notes.id ~= notes:id() then state.notes = saveWindow(notes) end
+		if not state.notes or state.notes.id ~= notes:id() then state.notes = frames.save(notes) end
 		if not state.notes then return finish(state, "The Obsidian window closed") end
 		hs.settings.set(stateKey, state)
 		local area = screen:frame()
 		local split = math.floor(area.w * 2 / 3)
 		if notes:isMinimized() then notes:unminimize() end
-		if not placeWindow(left, { x = area.x, y = area.y, w = split, h = area.h })
-			or not placeWindow(notes, { x = area.x + split, y = area.y, w = area.w - split, h = area.h }) then
+		if not frames.place(left, { x = area.x, y = area.y, w = split, h = area.h })
+			or not frames.place(notes, { x = area.x + split, y = area.y, w = area.w - split, h = area.h }) then
 			return finish(state, "A window couldn't fit the 2/3–1/3 layout")
 		end
 		notes:focus()
@@ -133,7 +104,7 @@ local function toggle()
 
 	run({ "list-floating-apps", "--with-bundle-id" }, function(floating, err)
 		if err then return done(err) end
-		local state = { left = saveWindow(left), unfloat = not bundleIDs(floating)[obsidian] }
+		local state = { left = frames.save(left), unfloat = not bundleIDs(floating)[obsidian] }
 		if not state.left then return done("The original window closed") end
 		-- Keep enough state to undo the layout even after Hammerspoon reloads.
 		hs.settings.set(stateKey, state)
@@ -150,5 +121,5 @@ hs.hotkey.bind({ "ctrl", "alt", "cmd" }, 45, toggle)
 
 return {
 	toggle = toggle,
-	isActive = function() return hs.settings.get(stateKey) ~= nil end,
+	isActive = function() return busy or hs.settings.get(stateKey) ~= nil end,
 }

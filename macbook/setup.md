@@ -43,6 +43,9 @@ FlashSpace workspace bar:
 - **Hyper + N**: Toggle the Obsidian split.
 - **F4**: Open Space Control, the workspace overview.
 - **Hyper + Tab**: Focus the previous window in the current workspace.
+- **Hyper + Q**: Focus the next window in the current workspace.
+- **Move Current App to…**: Assign the frontmost app to a workspace and switch there.
+- **Stack Windows**: Overlap two or three windows in the current workspace. Choose **Restore Layout** to put them back.
 
 Calendar
 - Alerts -> Five minutes before 

@@ -1,6 +1,7 @@
 ---@diagnostic disable: undefined-global
 
 local notes = require("notes")
+local stack = require("window_stack")
 local flashspace = "/Applications/FlashSpace.app/Contents/Resources/flashspace"
 local flashspaceID = "pl.wojciechkulik.FlashSpace"
 local profilesPath = os.getenv("HOME") .. "/.config/flashspace/profiles.json"
@@ -8,6 +9,7 @@ local workspaceOrder = { "D", "R", "T", "G", "E", "W", "F", "X", "V" }
 local bar = {}
 local request = 0
 local snapshot
+local workspaceNames = {}
 local manuallyHidden = false
 local appIcons = {}
 local menuButtonID = 1
@@ -30,11 +32,28 @@ local function runFlashSpace(args)
 end
 
 local function menuItems()
+	local frontWindow = hs.window.frontmostWindow()
+	local app = hs.application.frontmostApplication()
+	local bundleID = app and app:bundleID()
+	local destinations = {}
+	if bundleID then
+		for _, name in ipairs(workspaceNames) do
+			destinations[#destinations + 1] = {
+				title = name,
+				fn = function() runFlashSpace({ "assign-app", "--name", bundleID, "--workspace", name, "--activate", "true" }) end,
+			}
+		end
+	end
+	local notesActive = notes.isActive()
 	return {
 		{ title = (manuallyHidden and "Show" or "Hide") .. " Workspace Bar (Hyper+/)", fn = bar.toggle },
-		{ title = (notes.isActive() and "Hide" or "Show") .. " Note (Hyper+N)", fn = notes.toggle },
+		{ title = (notesActive and "Hide" or "Show") .. " Note (Hyper+N)", fn = notes.toggle },
 		{ title = "Space Control (F4)", fn = function() runFlashSpace({ "open-space-control" }) end },
 		{ title = "Previous Window (Hyper+Tab)", fn = function() runFlashSpace({ "focus", "--prev-window" }) end },
+		{ title = "Next Window (Hyper+Q)", fn = function() runFlashSpace({ "focus", "--next-window" }) end },
+		{ title = "Move Current App to…", menu = destinations, disabled = #destinations == 0 },
+		{ title = stack.isActive() and "Restore Layout" or "Stack Windows", disabled = notesActive,
+			fn = function() stack.toggle(frontWindow) end },
 	}
 end
 
@@ -184,23 +203,31 @@ end
 
 function bar.refresh()
 	request = request + 1
-	if manuallyHidden then return hide() end
 	local currentRequest = request
 	local screen = hs.screen.primaryScreen()
-	if not screen then return hide() end
+	if not screen or not hs.application.get(flashspaceID) then
+		workspaceNames = {}
+		return hide()
+	end
 	local frame = screen:fullFrame()
 	frame.w = math.floor(frame.w / 2)
 	frame.h = screen:frame().y - frame.y
-	if frame.h <= 8 or not hs.application.get(flashspaceID) then return hide() end
+	local showBar = not manuallyHidden and frame.h > 8
+	if not showBar then hide() end
 
 	-- Keep a blank first line if there's no active workspace on this display.
 	hs.task.new("/bin/sh", function(code, output)
 		if currentRequest ~= request then return end
+		workspaceNames = {}
 		if code ~= 0 then return hide() end
 		local active, profile, names = output:match("^([^\r\n]*)\r?\n([^\r\n]*)\r?\n(.*)$")
 		if not names then return hide() end
 		local available = {}
-		for name in names:gmatch("[^\r\n]+") do available[workspaceLabel(name)] = name end
+		for name in names:gmatch("[^\r\n]+") do
+			workspaceNames[#workspaceNames + 1] = name
+			available[workspaceLabel(name)] = name
+		end
+		if not showBar then return end
 		local workspaces = {}
 		for _, label in ipairs(workspaceOrder) do
 			if available[label] then workspaces[#workspaces + 1] = available[label] end
