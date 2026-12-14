@@ -122,11 +122,6 @@
               "name" : "Shortcuts"
             },
             {
-              "bundleIdentifier" : "dev.kdrag0n.MacVirt",
-              "iconPath" : "/Applications/OrbStack.app/Contents/Resources/AppIcon.icns",
-              "name" : "OrbStack"
-            },
-            {
               "bundleIdentifier" : "com.DanPristupov.Fork",
               "iconPath" : "/Applications/Fork.app/Contents/Resources/AppIcon.icns",
               "name" : "Fork"
