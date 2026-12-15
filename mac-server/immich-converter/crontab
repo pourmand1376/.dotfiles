@@ -1,0 +1,7 @@
+### BEGIN immich-video-compressor ###
+SHELL=/bin/bash
+HOME=/Users/amir
+PATH=/opt/homebrew/bin:/run/current-system/sw/bin:/usr/local/bin:/usr/bin:/bin
+MAILTO=""
+0 3 * * 0 cd /Users/amir/gitfolder/.dotfiles/mac-server/immich-converter && /usr/bin/env USERS="amir sedighe" DRY_RUN=false ./run_weekly.sh >>/Users/amir/gitfolder/.dotfiles/mac-server/immich-converter/logs/weekly.cron.log 2>&1
+### END immich-video-compressor ###

@@ -1,0 +1,17 @@
+services:
+  gogs:
+    image: gogs/gogs:0.14.4
+    container_name: gogs
+    restart: unless-stopped
+    ports:
+      - "${GOGS_HTTP_PORT:-3001}:3000"
+      - "${GOGS_SSH_PORT:-10022}:22"
+    volumes:
+      - ./data:/data
+      - ./config:/data/gogs/conf
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s

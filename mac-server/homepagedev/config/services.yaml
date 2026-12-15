@@ -32,6 +32,11 @@
         #   key: your_syncthing_api_key_here
 
 - Infrastructure:
+    - Gogs:
+        icon: gogs
+        href: http://192.168.1.50:3001
+        description: Self-hosted Git service
+
     - Network Share (SMB):
         icon: smb
         href: smb://192.168.1.50

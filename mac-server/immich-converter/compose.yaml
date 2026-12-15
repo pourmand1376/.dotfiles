@@ -1,0 +1,16 @@
+services:
+  converter:
+    image: ghcr.io/fabianwimberger/immich-convert-originals:2.11.1
+    container_name: immich-library-converter
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+    networks:
+      - immich
+
+networks:
+  immich:
+    external: true
+    name: immich_default
