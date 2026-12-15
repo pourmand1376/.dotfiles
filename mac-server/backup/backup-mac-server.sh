@@ -13,6 +13,10 @@ if [[ -z "${RESTIC_PASSWORD:-}" ]]; then
   echo "RESTIC_PASSWORD is empty after sourcing $localrc" >&2
   exit 1
 fi
+if [[ -z "${RESTIC_REPOSITORY:-}" ]]; then
+  echo "RESTIC_REPOSITORY is empty after sourcing $localrc" >&2
+  exit 1
+fi
 
 server_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$server_dir/immich-app"
@@ -59,9 +63,17 @@ literal_pattern() {
 }
 
 status=0
-for repository in "$HOME/Backups/restic-repo" /Volumes/09130027522/Backup/restic-backup; do
-  restic -r "$repository" backup "${sources[@]}" \
-    --exclude "$(literal_pattern "$lock")" --exclude "$(literal_pattern "$database")" \
-    --exclude "$(literal_pattern "$media/encoded-video")" --exclude "$(literal_pattern "$media/thumbs")" || status=$?
-done
+repository="$RESTIC_REPOSITORY"
+restic -r "$repository" backup "${sources[@]}" \
+  --exclude "$(literal_pattern "$lock")" --exclude "$(literal_pattern "$database")" \
+  --exclude "$(literal_pattern "$media/encoded-video")" --exclude "$(literal_pattern "$media/thumbs")" || status=$?
+if (( status != 0 )); then
+  exit "$status"
+fi
+
+restic -r "$repository" forget \
+  --keep-daily 7 \
+  --keep-weekly 4 \
+  --keep-monthly 6 \
+  --prune
 exit "$status"

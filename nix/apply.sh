@@ -83,6 +83,7 @@ switch_darwin() {
 
   stow_all /run/current-system/sw/bin/stow "${STOW_COMMON[@]}" "${STOW_MAC[@]}"
   ensure_wezterm_plugins
+  "$REPO_DIR/macbook/setup-home-server-hosts.sh"
 }
 
 switch_linux() {
