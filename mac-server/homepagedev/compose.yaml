@@ -8,4 +8,4 @@ services:
     volumes:
       - ./config:/app/config # Make sure your local config directory exists
     environment:
-      HOMEPAGE_ALLOWED_HOSTS: "home.home.arpa,192.168.1.50:3000,192.168.1.50"
+      HOMEPAGE_ALLOWED_HOSTS: "home.arpa,192.168.1.50:3000,192.168.1.50"

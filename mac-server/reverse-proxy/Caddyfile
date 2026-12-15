@@ -18,6 +18,6 @@ http://calibre.home.arpa {
     reverse_proxy host.docker.internal:8083
 }
 
-http://home.home.arpa {
+http://http://home.arpa {
     reverse_proxy host.docker.internal:3000
 }

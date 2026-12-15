@@ -12,7 +12,7 @@ HOSTNAMES=(
   files.home.arpa
   photos.home.arpa
   calibre.home.arpa
-  home.home.arpa
+  home.arpa
 )
 
 sudo awk -v marker="$MARKER" 'index($0, marker) == 0 { print }' "$HOSTS_FILE" >"$TEMP_FILE"
