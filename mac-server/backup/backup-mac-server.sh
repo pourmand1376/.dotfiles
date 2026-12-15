@@ -2,6 +2,18 @@
 set -euo pipefail
 umask 077
 
+localrc="$HOME/.localrc"
+if [[ ! -r "$localrc" ]]; then
+  echo "Cannot read Restic credentials: $localrc" >&2
+  exit 1
+fi
+# shellcheck source=/dev/null
+source "$localrc"
+if [[ -z "${RESTIC_PASSWORD:-}" ]]; then
+  echo "RESTIC_PASSWORD is empty after sourcing $localrc" >&2
+  exit 1
+fi
+
 server_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$server_dir/immich-app"
 
@@ -24,6 +36,16 @@ docker compose exec -T database sh -c \
   'exec pg_dump --clean --if-exists --username "$POSTGRES_USER" --dbname "$POSTGRES_DB"' \
   | gzip -c > "$lock/immich.sql.gz"
 mv -f -- "$lock/immich.sql.gz" "$dump_dir/immich.sql.gz"
+
+gogs_backup_dir="$server_dir/gogs/data/.restic"
+mkdir -p "$gogs_backup_dir"
+rm -f -- "$gogs_backup_dir/gogs-backup.zip"
+docker compose -f "$server_dir/gogs/docker-compose.yml" exec -T --user git gogs \
+  /app/gogs/gogs backup \
+  --config /data/gogs/conf/app.ini \
+  --target /data/.restic \
+  --archive-name gogs-backup.zip
+test -s "$gogs_backup_dir/gogs-backup.zip"
 
 sources=("$server_dir")
 case "$media" in "$server_dir"|"$server_dir/"*) ;; *) sources+=("$media") ;; esac
