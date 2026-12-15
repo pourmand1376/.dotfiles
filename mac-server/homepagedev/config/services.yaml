@@ -11,15 +11,30 @@
         #   url: http://192.168.1.50:2283
         #   key: your_immich_api_key_here
 
+    - Immich (IP):
+        icon: immich
+        href: http://192.168.1.50:2283
+        description: Photo and video backup
+
     - Books:
         icon: calibre-web # Assuming Calibre-web based on port 8083
         href: http://calibre.home.arpa
+        description: E-book library management
+
+    - Books (IP):
+        icon: calibre-web
+        href: http://192.168.1.50:8083
         description: E-book library management
 
 - Files & Sync:
     - Filebrowser:
         icon: filebrowser
         href: http://files.home.arpa
+        description: Web-based file manager
+
+    - Filebrowser (IP):
+        icon: filebrowser
+        href: http://192.168.1.50:8080
         description: Web-based file manager
 
     - Syncthing:
@@ -35,6 +50,11 @@
     - Gogs:
         icon: gogs
         href: http://gogs.home.arpa
+        description: Self-hosted Git service
+
+    - Gogs (IP):
+        icon: gogs
+        href: http://192.168.1.50:3001
         description: Self-hosted Git service
 
     - Network Share (SMB):
