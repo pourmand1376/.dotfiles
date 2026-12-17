@@ -152,7 +152,12 @@
       ];
       # folders/stacks next to the trash; [] = none. Unset would leave whatever is there.
       persistent-others = [
-        "/Users/${config.system.primaryUser}/Downloads"
+        {
+          folder = {
+            path = "/Users/${config.system.primaryUser}/Downloads";
+            arrangement = "date-modified";
+          };
+        }
       ];
     };
 
