@@ -151,7 +151,9 @@
         "/Applications/Nix Apps/WezTerm.app"
       ];
       # folders/stacks next to the trash; [] = none. Unset would leave whatever is there.
-      persistent-others = [ ];
+      persistent-others = [
+        "/Users/${config.system.primaryUser}/Downloads"
+      ];
     };
 
     finder = {
