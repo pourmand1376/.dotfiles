@@ -78,7 +78,7 @@
     # GUI apps nixpkgs lacks, ships older, or that install system drivers/helpers
     casks = [
       "codex" # nix build is ~200 MB bigger than the cask
-      "flashspace" # nixpkgs 3.3.39 is older than the 4.x you run
+      "omniwm"
       "hammerspoon" # not in nixpkgs
       "karabiner-elements" # installs a DriverKit system extension
       "keyclu" # not in nixpkgs

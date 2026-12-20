@@ -986,6 +986,7 @@
                     },
                     {
                         "description": "FlashSpace Rules: Switch (Hyper) & Move (Shift+Hyper)",
+                        "enabled": false,
                         "manipulators": [
                             {
                                 "from": {

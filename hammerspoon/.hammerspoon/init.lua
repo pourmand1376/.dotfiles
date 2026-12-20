@@ -49,9 +49,6 @@ englishInputWatcher = hs.application.watcher.new(function(_, event, app)
 end):start()
 useEnglishForCoding(hs.application.frontmostApplication())
 
-require("notes")
-flashspaceBar = require("flashspace_bar")
-
 -- Watch the dotfiles directory as well because Stow links the config files.
 configWatchers = {
 	hs.pathwatcher.new(hs.configdir, hs.reload):start(),

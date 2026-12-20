@@ -7,7 +7,7 @@ First install chrome and set it as default browser. Then install Edge as second 
     - Automatically Hide and show the dock (enable)
     - Animate opening applications (disable)
     - Dock Position (Left)
-    - Displays have separate spaces (Disable for aerospace)
+    - Displays have separate spaces (Enable for OmniWM, then log out and back in)
 - Control Center
     - Clock Options
         - Display time with seconds
@@ -20,7 +20,7 @@ First install chrome and set it as default browser. Then install Edge as second 
 - Keyboard
     - Use fn (for emoji)
     - Mission Control
-        - Notification Center (Option + W)
+        - Notification Center (Option + M)
         - Quick Note (Disable) - Later setup to new note in obsidian
     - Custom Shortcuts -> Input Source > Use Ctrl + Space and Option+Space for changing layout. 
 - TrackPad
@@ -37,15 +37,13 @@ My Raycast Shortcuts:
 - Hyper + V -> Clipboard History
 - Hyper + D, S -> Homerow
 
-FlashSpace workspace bar:
-- Click **☰** at the top left. When the workspace bar is hidden, **☰** moves to the macOS menu bar. Hold **Return** for Hyper.
-- **Hyper + `/`**: Toggle the workspace bar.
-- **Hyper + N**: Toggle the Obsidian split.
-- **F4**: Open Space Control, the workspace overview.
-- **Hyper + Tab**: Focus the previous window in the current workspace.
-- **Hyper + Q**: Focus the next window in the current workspace.
-- **Move Current App to…**: Assign the frontmost app to a workspace and switch there.
-- **Stack Windows**: Overlap two or three windows in the current workspace. Choose **Restore Layout** to put them back.
+OmniWM workspaces:
+- **Hyper + S/E/W/D/F/R/T/G/X/V**: Switch to Source, Engage, Web, Deep Web, Flow, Run, Task, Global Note, eXtras, or VPN.
+- **Shift + Hyper + S/E/W/D/F/R/T/G/X/V**: Move the focused window to that workspace.
+- **Option + Arrow**: Focus the window in that direction.
+- **Option + Shift + Arrow**: Move the focused window in that direction.
+- **Option + Tab**: Focus the previous window.
+- **Control + Option + Space**: Open the OmniWM command palette.
 
 Calendar
 - Alerts -> Five minutes before 
