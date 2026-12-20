@@ -89,7 +89,7 @@ local settings: OmniWMSettings = {
             enabled = false,
         },
         neovim = {
-            enabled = false,
+            enabled = true,
         },
         terminalColors = "palette",
     },
@@ -128,6 +128,8 @@ local settings: OmniWMSettings = {
             "applications",
             "commands",
             "files",
+            "menu",
+            "clipboard",
         },
         unifiedSearch = false,
     },
