@@ -3,7 +3,7 @@
 
 return {
     theme = "native",
-    leading = { "workspaces" },
+    leading = { "launcher", "workspaces" },
     center = {},
     trailing = {},
     priority = {
@@ -11,6 +11,7 @@ return {
         "app-menu",
         "apple-menu",
         "clock",
+        "launcher",
         "control-center",
         "omniwm",
         "hidden-bar",
