@@ -1,4 +1,4 @@
--- OmniWM replaces the old FlashSpace workspace switcher.
+-- OmniWM workspace and window behavior.
 -- Karabiner emits Hyper as Control+Option+Command.
 local wm = omniwm
 
