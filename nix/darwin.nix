@@ -223,13 +223,5 @@
     # reload shortcuts now instead of at next login
     sudo --user=${config.system.primaryUser} -- /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
 
-    # FlashSpace CLI: the cask doesn't link it; karabiner.json calls /usr/local/bin/flashspace
-    flashspace_bin=/Applications/FlashSpace.app/Contents/Resources/flashspace
-    if [ -x "$flashspace_bin" ]; then
-      mkdir -p /usr/local/bin
-      ln -sfn "$flashspace_bin" /usr/local/bin/flashspace
-    else
-      echo >&2 "warning: FlashSpace CLI not linked ($flashspace_bin missing)"
-    fi
   '';
 }

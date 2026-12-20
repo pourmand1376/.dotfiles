@@ -13,7 +13,7 @@ NIX=(nix --extra-experimental-features "nix-command flakes")
 
 # stow packages (top-level folders of the repo) linked into $HOME on every apply
 STOW_COMMON=(profile zsh fish starship tmux nvim lazygit tuios yazi)
-STOW_MAC=(bash bat git claude flashspace hammerspoon karabiner-elements neru omniwm vorssaint wezterm zellij)
+STOW_MAC=(bash bat git claude hammerspoon karabiner-elements neru omniwm vorssaint wezterm zellij)
 # top-level folders that are not stow packages
 STOW_SKIP=(archive install mac-server macbook nix scripts)
 
