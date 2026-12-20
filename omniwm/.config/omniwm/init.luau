@@ -87,12 +87,12 @@ local function toggleNotes(context)
             break
         end
     end
-    if not monitor or not monitor.visibleFrame then
+    if not monitor or not monitor.workingFrame then
         wm.notify("Could not determine the current display frame")
         return
     end
 
-    local area = monitor.visibleFrame
+    local area = monitor.workingFrame
     local split = math.floor(area.width * 2 / 3)
     notesState = {
         leftId = left.id,
