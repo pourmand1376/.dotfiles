@@ -168,7 +168,7 @@
     "name": "Default",
     "behavior": "create",
     "noteNameFormat": "{{title}}",
-    "path": "0-Inbox/",
+    "path": "00-Inbox/",
     "noteContentFormat": "",
     "context": "",
     "properties": [
@@ -222,7 +222,7 @@
     "name": "IMDB",
     "behavior": "create",
     "noteNameFormat": "{{title |safe_name }}",
-    "path": "0-Inbox/",
+    "path": "00-Inbox/",
     "noteContentFormat": "\n",
     "properties": [
       {
@@ -351,7 +351,7 @@
       "https://www.youtube.com/watch"
     ],
     "noteNameFormat": "{{schema:@VideoObject:name|safe_name|trim}}",
-    "path": "0-Inbox/",
+    "path": "00-Inbox/",
     "id": "1756846999938nx5dc8z",
     "context": ""
   },
@@ -360,7 +360,7 @@
     "name": "Default with highlight",
     "behavior": "create",
     "noteNameFormat": "{{title}}",
-    "path": "0-Inbox/",
+    "path": "00-Inbox/",
     "noteContentFormat": "{{content}}",
     "context": "",
     "properties": [
