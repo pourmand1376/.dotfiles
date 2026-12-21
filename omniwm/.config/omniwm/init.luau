@@ -30,7 +30,7 @@ end
 
 wm.keymap.set(
     "Option+M",
-    wm.act.launch({ "/usr/bin/open", "-a", "NotificationCenter" }),
+    wm.act.openApp("com.apple.notificationcenterui"),
     { label = "Open Notification Center" }
 )
 

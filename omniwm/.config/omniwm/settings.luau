@@ -1314,8 +1314,26 @@ local settings: OmniWMSettings = {
         widthPercent = 50,
     },
     routing = {
-        arrangements = {},
-        mode = "macOS",
+        arrangements = {
+            {
+                id = "A397AB04-5D2A-4F08-80AF-CAC14E2FD961",
+                monitors = {
+                    {
+                        gridColumn = 0,
+                        gridRow = 0,
+                        monitorDisplayUUID = "FDD5C21E-71FC-40AB-9C23-95413D93B0E3",
+                        monitorName = "S24C36x",
+                    },
+                    {
+                        gridColumn = 0,
+                        gridRow = 1,
+                        monitorDisplayUUID = "37D8832A-2D66-02CA-B9F7-8F30A301B230",
+                        monitorName = "Built-in Retina Display",
+                    },
+                },
+            },
+        },
+        mode = "custom",
     },
     scratchpads = {
         labels = {},
