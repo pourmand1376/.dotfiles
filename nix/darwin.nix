@@ -220,6 +220,15 @@
     }
     input_hotkey 60 262144
     input_hotkey 61 524288
+
+    # Notification Center: 163 = native right-side notification panel.
+    # Option+M: ASCII m, virtual keycode 46, option modifier mask 524288.
+    notification_center_hotkey() {
+      sudo --user=${config.system.primaryUser} -- defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys \
+        -dict-add 163 "<dict><key>enabled</key><true/><key>value</key><dict><key>parameters</key><array><integer>109</integer><integer>46</integer><integer>524288</integer></array><key>type</key><string>standard</string></dict></dict>"
+    }
+    notification_center_hotkey
+
     # reload shortcuts now instead of at next login
     sudo --user=${config.system.primaryUser} -- /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
 

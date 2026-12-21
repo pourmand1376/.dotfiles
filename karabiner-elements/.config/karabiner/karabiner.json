@@ -6,6 +6,24 @@
                 "parameters": { "basic.to_if_held_down_threshold_milliseconds": 175 },
                 "rules": [
                     {
+                        "description": "Map Hyper + M to Option + M for Notification Center",
+                        "manipulators": [
+                            {
+                                "from": {
+                                    "key_code": "m",
+                                    "modifiers": { "mandatory": ["left_command", "left_control", "left_option"] }
+                                },
+                                "to": [
+                                    {
+                                        "key_code": "m",
+                                        "modifiers": ["left_option"]
+                                    }
+                                ],
+                                "type": "basic"
+                            }
+                        ]
+                    },
+                    {
                         "description": "Map Hyper + Space to Option + Space",
                         "manipulators": [
                             {

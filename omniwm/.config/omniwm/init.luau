@@ -29,12 +29,6 @@ for key, workspace in pairs(workspaces) do
 end
 
 wm.keymap.set(
-    "Option+M",
-    wm.act.openApp("com.apple.notificationcenterui"),
-    { label = "Open Notification Center" }
-)
-
-wm.keymap.set(
     "Option+V",
     wm.cmd.switchWorkspace(10),
     { label = "Switch to V" }

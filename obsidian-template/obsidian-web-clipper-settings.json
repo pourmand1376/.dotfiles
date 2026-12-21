@@ -1,0 +1,421 @@
+{
+  "general_settings": {
+    "betaFeatures": false,
+    "legacyMode": false,
+    "openBehavior": "popup",
+    "saveBehavior": "addToObsidian",
+    "showMoreActionsButton": false,
+    "silentOpen": false
+  },
+  "highlighter_settings": {
+    "alwaysShowHighlights": true,
+    "highlightBehavior": "replace-content",
+    "highlighterEnabled": true
+  },
+  "interpreter_settings": {
+    "defaultPromptContext": "",
+    "interpreterAutoRun": false,
+    "interpreterEnabled": false,
+    "interpreterModel": "",
+    "models": [],
+    "providers": []
+  },
+  "migrationVersion": 1,
+  "property_types": [
+    {
+      "defaultValue": "{{title}}",
+      "name": "title",
+      "type": "text"
+    },
+    {
+      "defaultValue": "{{url}}",
+      "name": "source",
+      "type": "text"
+    },
+    {
+      "defaultValue": "{{author|split:\", \"|wikilink|join}}",
+      "name": "author",
+      "type": "multitext"
+    },
+    {
+      "defaultValue": "{{published}}",
+      "name": "published",
+      "type": "date"
+    },
+    {
+      "defaultValue": "{{date}}",
+      "name": "created",
+      "type": "date"
+    },
+    {
+      "defaultValue": "{{description}}",
+      "name": "description",
+      "type": "text"
+    },
+    {
+      "defaultValue": "clippings",
+      "name": "tags",
+      "type": "multitext"
+    },
+    {
+      "defaultValue": "[[Movies]]",
+      "name": "categories",
+      "type": "multitext"
+    },
+    {
+      "defaultValue": "{{schema:genre|wikilink|join}}",
+      "name": "genre",
+      "type": "multitext"
+    },
+    {
+      "defaultValue": "{{schema:director[*].name|wikilink|join}}",
+      "name": "director",
+      "type": "multitext"
+    },
+    {
+      "name": "rating",
+      "type": "number"
+    },
+    {
+      "defaultValue": "{{schema:aggregateRating.ratingValue}}",
+      "name": "scoreImdb",
+      "type": "number"
+    },
+    {
+      "defaultValue": "{{schema:actor[*].name|slice:0,5|wikilink|join}}",
+      "name": "cast",
+      "type": "multitext"
+    },
+    {
+      "defaultValue": "{{schema:image}}",
+      "name": "cover",
+      "type": "text"
+    },
+    {
+      "defaultValue": "{{schema:description}}",
+      "name": "plot",
+      "type": "text"
+    },
+    {
+      "defaultValue": "{{schema:datePublished|split:\\\"-\\\"|slice:0,1}}",
+      "name": "year",
+      "type": "number"
+    },
+    {
+      "name": "reviewed",
+      "type": "datetime"
+    },
+    {
+      "defaultValue": "{{schema:@VideoObject:embedUrl|replace:\\\"embed/\\\":\\\"watch?v=\\\"}}",
+      "name": "url",
+      "type": "text"
+    },
+    {
+      "defaultValue": "{{schema:@VideoObject:author}}",
+      "name": "channel",
+      "type": "text"
+    },
+    {
+      "defaultValue": "[[Videos]]",
+      "name": "related",
+      "type": "multitext"
+    },
+    {
+      "defaultValue": "{{schema:@VideoObject:thumbnailUrl|first}}",
+      "name": "thumbnailUrl",
+      "type": "text"
+    },
+    {
+      "defaultValue": "{{schema:@VideoObject:duration|replace:\\\"PT\\\",\\\"\\\",\\\"S\\\",\\\"\\\"}}",
+      "name": "duration",
+      "type": "text"
+    },
+    {
+      "name": "watched",
+      "type": "text"
+    },
+    {
+      "name": "my_rating",
+      "type": "text"
+    }
+  ],
+  "reader_settings": {
+    "appearance": "auto",
+    "autoScroll": true,
+    "blendImages": true,
+    "colorLinks": true,
+    "customCss": "",
+    "darkTheme": "same",
+    "defaultFont": "",
+    "followLinks": true,
+    "fontSize": 16,
+    "fonts": [],
+    "highlightActiveLine": true,
+    "lightTheme": "default",
+    "lineHeight": 1.6,
+    "maxWidth": 39,
+    "pinPlayer": true
+  },
+  "stats": {
+    "addToObsidian": 410,
+    "copyToClipboard": 0,
+    "readerMode": 0,
+    "saveFile": 0,
+    "share": 0
+  },
+  "template_17566279999687p2hah59t": {
+    "id": "17566279999687p2hah59t",
+    "name": "Default",
+    "behavior": "create",
+    "noteNameFormat": "{{title}}",
+    "path": "0-Inbox/",
+    "noteContentFormat": "",
+    "context": "",
+    "properties": [
+      {
+        "id": "1756627999968iz252noqn",
+        "name": "title",
+        "value": "{{title}}",
+        "type": "text"
+      },
+      {
+        "id": "17566279999681gzz7s5uv",
+        "name": "source",
+        "value": "{{url}}",
+        "type": "text"
+      },
+      {
+        "id": "1756627999968nloln1kap",
+        "name": "author",
+        "value": "{{author|split:\\\", \\\"|wikilink|join}}",
+        "type": "multitext"
+      },
+      {
+        "id": "1756627999968y78g05r7t",
+        "name": "published",
+        "value": "{{published}}",
+        "type": "date"
+      },
+      {
+        "id": "1756627999968r59stnil5",
+        "name": "created",
+        "value": "{{date}}",
+        "type": "date"
+      },
+      {
+        "id": "1756627999968lmqmn1qwz",
+        "name": "description",
+        "value": "{{description}}",
+        "type": "text"
+      },
+      {
+        "id": "175662799996829ot9isy6",
+        "name": "tags",
+        "value": "clippings",
+        "type": "multitext"
+      }
+    ],
+    "triggers": []
+  },
+  "template_1756628249367wdy1ff3": {
+    "schemaVersion": "0.1.0",
+    "name": "IMDB",
+    "behavior": "create",
+    "noteNameFormat": "{{title |safe_name }}",
+    "path": "0-Inbox/",
+    "noteContentFormat": "\n",
+    "properties": [
+      {
+        "id": "1756627999968iz252noqn",
+        "name": "title",
+        "value": "{{title}}",
+        "type": "text"
+      },
+      {
+        "id": "17566279999681gzz7s5uv",
+        "name": "source",
+        "value": "{{url}}",
+        "type": "text"
+      },
+      {
+        "id": "1756627999968nloln1kap",
+        "name": "author",
+        "value": "{{author|split:\\\", \\\"|wikilink|join}}",
+        "type": "multitext"
+      },
+      {
+        "id": "1756627999968y78g05r7t",
+        "name": "published",
+        "value": "{{published}}",
+        "type": "date"
+      },
+      {
+        "id": "1756627999968r59stnil5",
+        "name": "created",
+        "value": "{{date}}",
+        "type": "date"
+      },
+      {
+        "id": "1756627999968lmqmn1qwz",
+        "name": "description",
+        "value": "{{description}}",
+        "type": "text"
+      },
+      {
+        "id": "175662799996829ot9isy6",
+        "name": "tags",
+        "value": "clippings, movies",
+        "type": "multitext"
+      },
+      {
+        "id": "1771314733251se2enze5r",
+        "name": "my_rating",
+        "value": "",
+        "type": "text"
+      }
+    ],
+    "triggers": [
+      "https://www.imdb.com/"
+    ],
+    "id": "1756628249367wdy1ff3",
+    "context": ""
+  },
+  "template_1756846999938nx5dc8z": {
+    "schemaVersion": "0.1.0",
+    "name": "YouTube",
+    "behavior": "create",
+    "noteContentFormat": "\n![{{title}}]({{schema:@VideoObject:embedUrl|replace:\"embed/\":\"watch?v=\"}})\n\n\n",
+    "properties": [
+      {
+        "id": "1756846999948jwi5q7q",
+        "name": "created",
+        "value": "{{time|date:\\\"YYYY-MM-DDTHH:mm:ssZ\\\"}}",
+        "type": "date"
+      },
+      {
+        "id": "1756846999948qaxevgu",
+        "name": "reviewed",
+        "value": "",
+        "type": "datetime"
+      },
+      {
+        "id": "17568469999487oqxqb9",
+        "name": "url",
+        "value": "{{schema:@VideoObject:embedUrl|replace:\\\"embed/\\\":\\\"watch?v=\\\"}}",
+        "type": "text"
+      },
+      {
+        "id": "1756846999948bz2628i",
+        "name": "title",
+        "value": "{{schema:@VideoObject:name}}",
+        "type": "text"
+      },
+      {
+        "id": "175684699994863keej8",
+        "name": "channel",
+        "value": "{{schema:@VideoObject:author}}",
+        "type": "text"
+      },
+      {
+        "id": "1756846999948oqpvr3q",
+        "name": "related",
+        "value": "[[Videos]]",
+        "type": "multitext"
+      },
+      {
+        "id": "1756846999948ut7l1f7",
+        "name": "published",
+        "value": "{{schema:@VideoObject:uploadDate|date:\\\"YYYY-MM-DD\\\"}}",
+        "type": "date"
+      },
+      {
+        "id": "1756846999948d4aw0dk",
+        "name": "thumbnailUrl",
+        "value": "{{schema:@VideoObject:thumbnailUrl|first}}",
+        "type": "text"
+      },
+      {
+        "id": "1756846999948xeee9l5",
+        "name": "duration",
+        "value": "{{schema:@VideoObject:duration|replace:\\\"PT\\\",\\\"\\\",\\\"S\\\",\\\"\\\"}}",
+        "type": "text"
+      },
+      {
+        "id": "1756846999948ule4thj",
+        "name": "watched",
+        "value": "",
+        "type": "text"
+      }
+    ],
+    "triggers": [
+      "https://www.youtube.com/watch"
+    ],
+    "noteNameFormat": "{{schema:@VideoObject:name|safe_name|trim}}",
+    "path": "0-Inbox/",
+    "id": "1756846999938nx5dc8z",
+    "context": ""
+  },
+  "template_178333307183297o4z53cc": {
+    "id": "178333307183297o4z53cc",
+    "name": "Default with highlight",
+    "behavior": "create",
+    "noteNameFormat": "{{title}}",
+    "path": "0-Inbox/",
+    "noteContentFormat": "{{content}}",
+    "context": "",
+    "properties": [
+      {
+        "id": "1756627999968iz252noqn",
+        "name": "title",
+        "value": "{{title}}",
+        "type": "text"
+      },
+      {
+        "id": "17566279999681gzz7s5uv",
+        "name": "source",
+        "value": "{{url}}",
+        "type": "text"
+      },
+      {
+        "id": "1756627999968nloln1kap",
+        "name": "author",
+        "value": "{{author|split:\\\", \\\"|wikilink|join}}",
+        "type": "multitext"
+      },
+      {
+        "id": "1756627999968y78g05r7t",
+        "name": "published",
+        "value": "{{published}}",
+        "type": "date"
+      },
+      {
+        "id": "1756627999968r59stnil5",
+        "name": "created",
+        "value": "{{date}}",
+        "type": "date"
+      },
+      {
+        "id": "1756627999968lmqmn1qwz",
+        "name": "description",
+        "value": "{{description}}",
+        "type": "text"
+      },
+      {
+        "id": "175662799996829ot9isy6",
+        "name": "tags",
+        "value": "clippings",
+        "type": "multitext"
+      }
+    ],
+    "triggers": []
+  },
+  "template_list": [
+    "17566279999687p2hah59t",
+    "178333307183297o4z53cc",
+    "1756846999938nx5dc8z",
+    "1756628249367wdy1ff3"
+  ],
+  "vaults": [
+    "obsidian-notes"
+  ]
+}
