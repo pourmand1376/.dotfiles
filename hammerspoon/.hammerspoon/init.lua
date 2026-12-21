@@ -31,6 +31,7 @@ end
 
 -- Telegram friction + distracting-site redirect (see focus.lua)
 require("focus")
+require("notifications")
 
 local englishApps = {
 	["com.github.wez.wezterm"] = true,

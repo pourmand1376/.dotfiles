@@ -28,6 +28,19 @@ for key, workspace in pairs(workspaces) do
     )
 end
 
+for key, direction in pairs({
+    h = "left",
+    j = "down",
+    k = "up",
+    l = "right",
+}) do
+    wm.keymap.set(
+        "Option+" .. string.upper(key),
+        wm.cmd.focus(direction),
+        { label = "Focus " .. direction }
+    )
+end
+
 wm.keymap.set(
     "Option+V",
     wm.cmd.switchWorkspace(10),
