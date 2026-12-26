@@ -32,7 +32,7 @@ API_URL = "https://uiapi2.saapa.ir/api/ebills/PlannedBlackoutsReport"
 BILL_ID = os.environ.get("ELEC_BILL_ID", "")
 # this is your Authorization token. get it from website https://bargheman.com/profile/blackout/my-blackouts Network tab PlannedBlackoutsReport request header
 TOKEN = os.environ.get("ELEC_TOKEN", "")
-CALENDAR = os.environ.get("ELEC_CALENDAR", "Main Calendar")
+CALENDAR = os.environ.get("ELEC_CALENDAR", "Bargh")
 ALARM_MIN = int(os.environ.get("ELEC_ALARM_MIN", "30"))
 DAYS_AHEAD = int(os.environ.get("ELEC_DAYS_AHEAD", "7"))
 REQUEST_TIMEOUT = 15
