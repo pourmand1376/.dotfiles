@@ -1,6 +1,31 @@
 #!/usr/bin/env bash
+# Backs up the whole home server (Immich, Gogs, server files, SharedSMB) with Restic.
 set -euo pipefail
 umask 077
+
+smb_dir="/Users/smbuser/SharedSMB"
+
+# Interactive runs get restic's live progress bar; scheduled runs log a progress line per minute and notify.
+interactive=0
+[[ -t 1 ]] && interactive=1
+(( interactive )) || export RESTIC_PROGRESS_FPS=0.0167
+
+lock=""
+cleanup() {
+  local rc=$?
+  if [[ -n "$lock" ]]; then
+    rm -f -- "$lock/immich.sql.gz"
+    rmdir -- "$lock" || true
+  fi
+  if (( ! interactive )); then
+    local msg="completed"
+    (( rc == 0 )) || msg="FAILED, see mac-server/backup/logs/backup.log"
+    /usr/bin/osascript -e "display notification \"Mac server backup $msg\" with title \"Mac server backup\"" || true
+  fi
+}
+trap cleanup EXIT
+
+step() { printf '\n==> %s\n' "$*"; }
 
 localrc="$HOME/.localrc"
 if [[ ! -r "$localrc" ]]; then
@@ -9,14 +34,11 @@ if [[ ! -r "$localrc" ]]; then
 fi
 # shellcheck source=/dev/null
 source "$localrc"
-if [[ -z "${RESTIC_PASSWORD:-}" ]]; then
-  echo "RESTIC_PASSWORD is empty after sourcing $localrc" >&2
-  exit 1
-fi
-if [[ -z "${RESTIC_REPOSITORY:-}" ]]; then
-  echo "RESTIC_REPOSITORY is empty after sourcing $localrc" >&2
-  exit 1
-fi
+: "${RESTIC_PASSWORD:?RESTIC_PASSWORD is empty after sourcing $localrc}"
+: "${RESTIC_REPOSITORY:?RESTIC_REPOSITORY is empty after sourcing $localrc}"
+
+step "Checking Restic repository: $RESTIC_REPOSITORY"
+restic cat config >/dev/null
 
 server_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$server_dir/immich-app"
@@ -28,19 +50,20 @@ database="$(jq -er '.services.database.volumes[] | select(.type == "bind" and .t
 media="$(cd -- "$media" && pwd -P)"
 database="$(cd -- "$database" && pwd -P)"
 
+step "Dumping Immich database"
 dump_dir="$PWD/.restic"
 mkdir -p "$dump_dir"
-lock="$dump_dir/lock"
-if ! mkdir "$lock"; then
-  echo "Cannot acquire the backup lock: $lock" >&2
+if ! mkdir "$dump_dir/lock"; then
+  echo "Cannot acquire the backup lock: $dump_dir/lock" >&2
   exit 1
 fi
-trap 'rm -f -- "$lock/immich.sql.gz"; rmdir -- "$lock"' EXIT
+lock="$dump_dir/lock"
 docker compose exec -T database sh -c \
   'exec pg_dump --clean --if-exists --username "$POSTGRES_USER" --dbname "$POSTGRES_DB"' \
   | gzip -c > "$lock/immich.sql.gz"
 mv -f -- "$lock/immich.sql.gz" "$dump_dir/immich.sql.gz"
 
+step "Dumping Gogs"
 gogs_backup_dir="$server_dir/gogs/data/.restic"
 mkdir -p "$gogs_backup_dir"
 rm -f -- "$gogs_backup_dir/gogs-backup.zip"
@@ -51,7 +74,7 @@ docker compose -f "$server_dir/gogs/docker-compose.yml" exec -T --user git gogs 
   --archive-name gogs-backup.zip
 test -s "$gogs_backup_dir/gogs-backup.zip"
 
-sources=("$server_dir")
+sources=("$server_dir" "$smb_dir")
 case "$media" in "$server_dir"|"$server_dir/"*) ;; *) sources+=("$media") ;; esac
 
 # Restic treats exclusion arguments as glob patterns, even when shell-quoted.
@@ -62,18 +85,12 @@ literal_pattern() {
   printf '%s' "${path//\[/\\[}"
 }
 
-status=0
-repository="$RESTIC_REPOSITORY"
-restic -r "$repository" backup "${sources[@]}" \
+step "Running Restic backup"
+restic backup "${sources[@]}" \
   --exclude "$(literal_pattern "$lock")" --exclude "$(literal_pattern "$database")" \
-  --exclude "$(literal_pattern "$media/encoded-video")" --exclude "$(literal_pattern "$media/thumbs")" || status=$?
-if (( status != 0 )); then
-  exit "$status"
-fi
+  --exclude "$(literal_pattern "$media/encoded-video")" --exclude "$(literal_pattern "$media/thumbs")"
 
-restic -r "$repository" forget \
-  --keep-daily 7 \
-  --keep-weekly 4 \
-  --keep-monthly 6 \
-  --prune
-exit "$status"
+step "Pruning old snapshots (7 daily, 4 weekly, 6 monthly)"
+restic forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
+
+step "Backup finished"

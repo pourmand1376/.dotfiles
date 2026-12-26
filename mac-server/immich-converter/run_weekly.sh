@@ -21,6 +21,7 @@ wait_for_run() {
     status="$(curl -fsS "$converter_url/api/runs/$run_id" | jq -er '.status')"
     case "$status" in
       completed)
+        check_run_failures "$run_id"
         printf 'Run %s completed.\n' "$run_id"
         return 0
         ;;
@@ -38,6 +39,32 @@ wait_for_run() {
         ;;
     esac
   done
+}
+
+check_run_failures() {
+  local run_id="$1"
+  local offset=0
+  local total
+  local response
+  local failures
+  local failed=0
+
+  while :; do
+    response="$(curl -fsS "$converter_url/api/runs/$run_id/assets?limit=1000&offset=$offset")"
+    total="$(jq -er '.total' <<<"$response")"
+    failures="$(jq -r '.items[] | select(.status | startswith("failed")) | "\(.status): \(.filename): \(.error // "unknown error")"' <<<"$response")"
+    if [ -n "$failures" ]; then
+      printf '%s\n' "$failures" >&2
+      failed=1
+    fi
+    offset=$((offset + 1000))
+    [ "$offset" -ge "$total" ] && break
+  done
+
+  if [ "$failed" -eq 1 ]; then
+    printf 'Run %s completed with failed assets.\n' "$run_id" >&2
+    return 1
+  fi
 }
 
 for user in $users; do

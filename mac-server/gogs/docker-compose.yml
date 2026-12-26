@@ -8,7 +8,6 @@ services:
       - "${GOGS_SSH_PORT:-10022}:22"
     volumes:
       - ./data:/data
-      - ./config:/data/gogs/conf
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:3000/healthcheck"]
       interval: 30s

@@ -7,7 +7,7 @@
   <key>ProgramArguments</key>
   <array>
     <string>/bin/bash</string>
-    <string>/Users/amir/gitfolder/.dotfiles/mac-server/backup/run-backup.sh</string>
+    <string>/Users/amir/gitfolder/.dotfiles/mac-server/backup/backup.sh</string>
   </array>
   <key>EnvironmentVariables</key>
   <dict>
@@ -30,8 +30,8 @@
   <key>LowPriorityIO</key>
   <true/>
   <key>StandardOutPath</key>
-  <string>/Users/amir/gitfolder/.dotfiles/mac-server/backup/logs/launchd.out.log</string>
+  <string>/Users/amir/gitfolder/.dotfiles/mac-server/backup/logs/backup.log</string>
   <key>StandardErrorPath</key>
-  <string>/Users/amir/gitfolder/.dotfiles/mac-server/backup/logs/launchd.err.log</string>
+  <string>/Users/amir/gitfolder/.dotfiles/mac-server/backup/logs/backup.log</string>
 </dict>
 </plist>
