@@ -78,7 +78,7 @@
     # GUI apps nixpkgs lacks, ships older, or that install system drivers/helpers
     casks = [
       "codex" # nix build is ~200 MB bigger than the cask
-      "flashspace" # nixpkgs 3.3.39 is older than the 4.x you run
+      "omniwm"
       "hammerspoon" # not in nixpkgs
       "karabiner-elements" # installs a DriverKit system extension
       "keyclu" # not in nixpkgs
@@ -151,7 +151,14 @@
         "/Applications/Nix Apps/WezTerm.app"
       ];
       # folders/stacks next to the trash; [] = none. Unset would leave whatever is there.
-      persistent-others = [ ];
+      persistent-others = [
+        {
+          folder = {
+            path = "/Users/${config.system.primaryUser}/Downloads";
+            arrangement = "date-modified";
+          };
+        }
+      ];
     };
 
     finder = {
@@ -213,16 +220,17 @@
     }
     input_hotkey 60 262144
     input_hotkey 61 524288
+
+    # Notification Center: 163 = native right-side notification panel.
+    # Option+M: ASCII m, virtual keycode 46, option modifier mask 524288.
+    notification_center_hotkey() {
+      sudo --user=${config.system.primaryUser} -- defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys \
+        -dict-add 163 "<dict><key>enabled</key><true/><key>value</key><dict><key>parameters</key><array><integer>109</integer><integer>46</integer><integer>524288</integer></array><key>type</key><string>standard</string></dict></dict>"
+    }
+    notification_center_hotkey
+
     # reload shortcuts now instead of at next login
     sudo --user=${config.system.primaryUser} -- /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
 
-    # FlashSpace CLI: the cask doesn't link it; karabiner.json calls /usr/local/bin/flashspace
-    flashspace_bin=/Applications/FlashSpace.app/Contents/Resources/flashspace
-    if [ -x "$flashspace_bin" ]; then
-      mkdir -p /usr/local/bin
-      ln -sfn "$flashspace_bin" /usr/local/bin/flashspace
-    else
-      echo >&2 "warning: FlashSpace CLI not linked ($flashspace_bin missing)"
-    fi
   '';
 }

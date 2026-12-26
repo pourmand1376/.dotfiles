@@ -31,6 +31,7 @@ end
 
 -- Telegram friction + distracting-site redirect (see focus.lua)
 require("focus")
+require("notifications")
 
 local englishApps = {
 	["com.github.wez.wezterm"] = true,
@@ -48,9 +49,6 @@ englishInputWatcher = hs.application.watcher.new(function(_, event, app)
 	if event == hs.application.watcher.activated then useEnglishForCoding(app) end
 end):start()
 useEnglishForCoding(hs.application.frontmostApplication())
-
-require("notes")
-flashspaceBar = require("flashspace_bar")
 
 -- Watch the dotfiles directory as well because Stow links the config files.
 configWatchers = {
